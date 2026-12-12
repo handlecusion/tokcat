@@ -15,7 +15,7 @@ import Testing
         defer { sqlite3_close(ide) }
         try insert(into: cli, index: 0, id: "old", time: now - 3_601_000)
         try insert(into: cli, index: 1, id: "shared", time: now - 3_000)
-        try insert(into: ide, index: 0, id: "shared", time: now - 3_000)
+        try insert(into: ide, index: 0, id: "shared", time: now - 2_000)
         try insert(into: ide, index: 1, id: "ide", time: now - 1_000)
 
         let tailer = UsageTailer(config: UsageTailerConfig(simulatedHome: home.path, nowMs: { now }))
@@ -103,6 +103,79 @@ import Testing
         try insert(into: writer, index: 1, id: "retained", time: now, input: 24)
         #expect(await tailer.tick() == 0)
         #expect(await tailer.eventsSnapshot().map(\.input) == [24])
+    }
+
+    @Test func resolvesRecentFallbackTimestampWithoutDuplicatingGeneration() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let now = Int64(1_781_502_800_000)
+        let writer = try makeDatabase(in: home, source: "antigravity")
+        defer { sqlite3_close(writer) }
+        try insert(into: writer, index: 0, id: "pending-time", time: nil)
+        let path = databaseURL(in: home, source: "antigravity").path
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSince1970: Double(now - 120_000) / 1_000)],
+            ofItemAtPath: path)
+        let tailer = UsageTailer(config: UsageTailerConfig(simulatedHome: home.path, nowMs: { now }))
+        #expect(await tailer.tick() == 1)
+        #expect(await tailer.liveSnapshot(windowSecs: 600).recentTokensByClient.isEmpty)
+
+        let step = field(1, bytes: timestamp(now)) + field(20, bytes: field(3, value: 0))
+        try sql(writer, "INSERT INTO steps VALUES (15, \(blob(step)))")
+        #expect(await tailer.tick() == 0)
+        #expect(await tailer.eventsSnapshot().map(\.tsMs) == [now])
+        #expect(await tailer.liveSnapshot(windowSecs: 600).recentTokensByClient == ["antigravity": 29])
+    }
+
+    @Test func separatesSixtySecondAndTenMinuteWindowsAndNoIDGenerations() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let now = Int64(1_781_502_800_000)
+        let writer = try makeDatabase(in: home, source: "antigravity-cli")
+        defer { sqlite3_close(writer) }
+        for (index, age) in [600_001, 600_000, 60_001, 60_000, 0].enumerated() {
+            try insert(into: writer, index: index, id: "", time: now - Int64(age))
+        }
+        let tailer = UsageTailer(config: UsageTailerConfig(simulatedHome: home.path, nowMs: { now }))
+        #expect(await tailer.tick() == 5)
+        #expect(await tailer.tick() == 0)
+        let snapshot = await tailer.liveSnapshot(windowSecs: 600)
+        #expect(snapshot.recentTokensByClient == ["antigravity": 58])
+        #expect(snapshot.windowTokensByClient == ["antigravity": 116])
+        #expect(snapshot.buckets.first?.messages == 4)
+    }
+
+    @Test func retriesLockedSnapshotAndRecoversAfterDatabaseReplacement() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let now = Int64(1_781_502_800_000)
+        let path = databaseURL(in: home, source: "antigravity").path
+        let tailer = UsageTailer(config: UsageTailerConfig(simulatedHome: home.path, nowMs: { now }))
+        do {
+            let writer = try makeDatabase(in: home, source: "antigravity")
+            defer { sqlite3_close(writer) }
+            try insert(into: writer, index: 0, id: "before-replace", time: now)
+            try sql(writer, "BEGIN EXCLUSIVE")
+            #expect(await tailer.tick() == 0)
+            try sql(writer, "ROLLBACK")
+            #expect(await tailer.tick() == 1)
+        }
+        let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
+        try Data("corrupt".utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
+        #expect(await tailer.tick() == 0)
+        #expect(await tailer.eventsSnapshot().count == 1)
+        try bytes.write(to: URL(fileURLWithPath: path), options: .atomic)
+        #expect(await tailer.tick() == 0)
+        try FileManager.default.removeItem(atPath: path)
+        #expect(await tailer.tick() == 0)
+        do {
+            let writer = try makeDatabase(in: home, source: "antigravity")
+            defer { sqlite3_close(writer) }
+            try insert(into: writer, index: 0, id: "after-replace", time: now)
+        }
+        #expect(await tailer.tick() == 1)
+        #expect(await tailer.tick() == 0)
+        #expect(await tailer.eventsSnapshot().count == 2)
     }
 
     private final class Clock: @unchecked Sendable {

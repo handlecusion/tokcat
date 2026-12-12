@@ -200,6 +200,7 @@ public actor UsageTailer {
     private var cold = true
     private var hermesSnapshots: [String: HermesTailSnapshot] = [:]
     private var antigravityVersions: [String: AntigravityTailVersion] = [:]
+    private var antigravityFallbackEvents = Set<String>()
     /// A later WAL write or checkpoint can advance a generation's file-time
     /// fallback. Remember those baselines even after their events age out.
     private var antigravityFileBaselines: [String: AntigravityFileBaseline] = [:]
@@ -836,6 +837,12 @@ public actor UsageTailer {
         let recent = message.timestampMs >= cutoff
         let baseline = antigravityFileBaselines[key]
         let hasEvent = seen[key] != nil
+        if !generation.usesFallbackTimestamp, antigravityFallbackEvents.remove(key) != nil,
+            let index = seen[key], events.indices.contains(index)
+        {
+            // Resolve fallback time once, retaining first-wins for copied turns.
+            events[index].tsMs = message.timestampMs
+        }
         // Some clients commit the generation before its timestamped step.
         let resolvedTimestamp = baseline == .awaitingTimestamp && !generation.usesFallbackTimestamp
         if resolvedTimestamp {
@@ -845,6 +852,7 @@ public actor UsageTailer {
         }
 
         guard recent, hasEvent || baseline == nil || resolvedTimestamp else { return false }
+        if !hasEvent && generation.usesFallbackTimestamp { antigravityFallbackEvents.insert(key) }
         let tokens = message.tokens
         return pushEvent(
             UsageEvent(
@@ -894,6 +902,7 @@ public actor UsageTailer {
             return false
         }
         seen = survivingKeys
+        antigravityFallbackEvents.formIntersection(survivingKeys.keys)
     }
 
     // MARK: - Rates & trace (usage_tail.rs:672-725)

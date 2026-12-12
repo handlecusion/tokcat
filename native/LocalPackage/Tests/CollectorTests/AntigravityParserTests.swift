@@ -207,6 +207,65 @@ import Testing
         #expect(parsedTimestamp(at: acceptedAt - 1) == 1_781_502_653_000)
     }
 
+    @Test func cacheDetectsSameSizeReplacementAndRecoversAfterCorruption() throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let url = try makeConversation(in: home, client: "antigravity", name: "replaced", rows: [
+            generation(responseID: "original"),
+        ])
+        let replacement = try makeConversation(in: home, client: "antigravity", name: "staging", rows: [
+            generation(responseID: "replaced"),
+        ])
+        let replacementBytes = try Data(contentsOf: replacement)
+        let originalAttributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        let originalBytes = try Data(contentsOf: url)
+        try #require(replacementBytes.count == originalBytes.count)
+        try FileManager.default.removeItem(at: replacement)
+        let cache = UsageCache()
+        let now: Int64 = 1_781_502_800_000
+        func refresh() -> [String?] {
+            cache.beginRun()
+            defer { cache.endRun() }
+            return AntigravityParser.parse(home: home.path, cache: cache, now: now).map(\.dedupKey)
+        }
+        #expect(refresh() == ["antigravity:response:original"])
+        try replacementBytes.write(to: url, options: .atomic)
+        try FileManager.default.setAttributes(
+            [.modificationDate: try #require(originalAttributes[.modificationDate])], ofItemAtPath: url.path)
+        #expect(refresh() == ["antigravity:response:replaced"])
+        try Data("corrupt".utf8).write(to: url, options: .atomic)
+        #expect(refresh().isEmpty)
+        #expect(cache.entryCount == 0)
+        try replacementBytes.write(to: url, options: .atomic)
+        #expect(refresh() == ["antigravity:response:replaced"])
+        try FileManager.default.removeItem(at: url)
+        #expect(refresh().isEmpty)
+        #expect(cache.entryCount == 0)
+        try replacementBytes.write(to: url, options: .atomic)
+        #expect(refresh() == ["antigravity:response:replaced"])
+    }
+
+    @Test func concurrentDatabaseParsingPreservesAllIndependentGenerationsAndCacheHits() throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        for index in 0..<24 {
+            try makeConversation(in: home, client: index.isMultiple(of: 2) ? "antigravity" : "antigravity-cli",
+                name: "agent-\(index)", rows: [generation(responseID: "agent-\(index)")])
+        }
+        let cache = UsageCache()
+        let start = Date()
+        let cold = AntigravityParser.parse(home: home.path, cache: cache)
+        let coldTime = Date().timeIntervalSince(start)
+        let warmStart = Date()
+        let warm = AntigravityParser.parse(home: home.path, cache: cache)
+        let warmTime = Date().timeIntervalSince(warmStart)
+        #expect(cold.count == 24)
+        #expect(Set(cold.compactMap(\.dedupKey)).count == 24)
+        #expect(cold.map(\.dedupKey) == warm.map(\.dedupKey))
+        #expect(cache.missCount == 24)
+        print("Antigravity 24-database cold=\(coldTime)s warm=\(warmTime)s misses=\(cache.missCount)")
+    }
+
     private func makeHome() throws -> URL {
         let home = FileManager.default.temporaryDirectory
             .appendingPathComponent("tokcat-antigravity-\(UUID().uuidString)", isDirectory: true)
