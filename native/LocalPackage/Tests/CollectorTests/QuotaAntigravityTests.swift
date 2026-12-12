@@ -59,6 +59,32 @@ import Testing
         #expect(rpc.windows == cli.windows)
     }
 
+    @Test func omitsZeroTimestampResetWithoutChangingQuotaOrRealResetTimes() throws {
+        let summary = """
+            {"groups":[{"name":"Claude and GPT models","buckets":[
+              {"window":"weekly","remaining_fraction":1,"reset_time":"1970-01-01T00:00:00Z"},
+              {"window":"5h","remainingFraction":1,"resetTime":"1970-01-01T00:00:00.000Z"},
+              {"window":"past","remainingFraction":0.5,"resetTime":"2025-12-12T15:00:00Z"},
+              {"window":"future","remaining_fraction":0.25,"reset_time":"2025-12-12T17:00:00Z"}
+            ]}]}
+            """
+        for source in [AntigravityQuotaProvider.Source.cli, .languageServer] {
+            let response = source == .cli
+                ? "{\"status\":\"SUCCESS\",\"command\":{\"name\":\"usage\",\"data\":\(summary)}}"
+                : "{\"response\":\(summary)}"
+            let result = try AntigravityQuotaProvider.snapshot(from: Data(response.utf8), source: source, now: now)
+            #expect(result.windows.map(\.remainingPercent) == [100, 100, 50, 25])
+            #expect(result.windows[0].resetsAt == nil)
+            #expect(result.windows[0].resetText == nil)
+            #expect(result.windows[1].resetsAt == nil)
+            #expect(result.windows[1].resetText == nil)
+            #expect(result.windows[2].resetsAt == "2025-12-12T15:00:00.000Z")
+            #expect(result.windows[2].resetText == "Resets now")
+            #expect(result.windows[3].resetsAt == "2025-12-12T17:00:00.000Z")
+            #expect(result.windows[3].resetText == "Resets in 1h")
+        }
+    }
+
     @Test func rejectsUnsuccessfulAndEmptyQuotaResponses() {
         for response in [
             "not json",

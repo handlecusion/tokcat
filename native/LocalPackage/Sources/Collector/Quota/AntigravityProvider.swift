@@ -206,6 +206,9 @@ public enum AntigravityQuotaProvider {
                 let percent = min(1.0, max(0.0, remaining)) * 100.0
                 let reset = (bucket["resetTime"]?.asString ?? bucket["reset_time"]?.asString)
                     .flatMap(QuotaDates.parse)
+                    // Antigravity can return a zero timestamp for a reset.
+                    // Do not describe that placeholder as "Resets now".
+                    .flatMap { $0.timeIntervalSince1970 == 0 ? nil : $0 }
                 windows.append(UsageWindow(
                     label: label, usedPercent: 100.0 - percent, remainingPercent: percent,
                     resetsAt: reset.map(QuotaDates.rfc3339Millis),
