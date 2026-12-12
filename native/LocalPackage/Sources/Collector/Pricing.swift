@@ -326,7 +326,9 @@ func bundledPrice(model: String, provider: String) -> Price {
     }
 }
 
-// Standard text rates per million tokens from https://ai.google.dev/gemini-api/docs/pricing.
+// Standard text rates per million tokens:
+// https://ai.google.dev/gemini-api/docs/pricing
+// https://platform.claude.com/docs/en/about-claude/pricing (five-minute cache writes).
 // Keep Antigravity's model aliases and date-sensitive rates outside the shared
 // Rust parity table. Subscription quota and estimated API cost are independent.
 func antigravityPrice(model: String, timestampMs: Int64) -> Price? {
@@ -335,8 +337,12 @@ func antigravityPrice(model: String, timestampMs: Int64) -> Price? {
         return Price(4, 20, 0.2, 0)
     case "gemini-4-neon":
         return Price(3, 15, 0.15, 0)
-    case "gemini-4-hydrogen":
+    case "gemini-4-hydrogen", "gemini-4-hydrogen-tiered-xhigh":
         return Price(1.5, 7.5, 0.075, 0)
+    case let model where model == "claude-opus-5-5" || model.hasPrefix("claude-opus-5-5-"):
+        return Price(4, 20, 0.2, 5)
+    case let model where model == "claude-sonnet-5-5" || model.hasPrefix("claude-sonnet-5-5-"):
+        return Price(2, 10, 0.1, 2.5)
     case "gemini-3.5-flash-lite":
         return Price(0.3, 2.5, 0.03, 0)
     case "gemini-3.6-flash", "gemini-3.8-flash":

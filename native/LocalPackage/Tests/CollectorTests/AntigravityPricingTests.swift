@@ -24,4 +24,25 @@ import Testing
             #expect(abs(row.cost - expected) < 1e-10)
         }
     }
+
+    @Test func pricesAntigravityEffortVariantsAtTheirModelRates() {
+        let tokens = TokenBreakdown(input: 1_000, output: 150, cacheRead: 500,
+                                    cacheWrite: 200, reasoning: 50)
+        let cases: [(model: String, provider: String, expected: Double)] = [
+            ("claude-opus-5-5", "anthropic", 0.0091),
+            ("claude-opus-5-5-high", "anthropic", 0.0091),
+            ("claude-sonnet-5-5", "anthropic", 0.00455),
+            ("claude-sonnet-5-5-medium", "anthropic", 0.00455),
+            ("gemini-4-hydrogen-tiered-xhigh", "google", 0.0030375),
+        ]
+        let priced = UsageGraph.priceMessages(cases.map { pricingCase in
+            UsageMessage(client: "antigravity", modelId: pricingCase.model,
+                         providerId: pricingCase.provider, timestampMs: 1_798_761_600_000,
+                         tokens: tokens, cost: 0)
+        })
+        #expect(priced.count == cases.count)
+        for (row, pricingCase) in zip(priced, cases) {
+            #expect(abs(row.cost - pricingCase.expected) < 1e-10)
+        }
+    }
 }
