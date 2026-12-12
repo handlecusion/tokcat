@@ -54,8 +54,25 @@ enum AntigravityParser: UsageParser {
     }
 
     static func parseDBSnapshot(_ path: String, now: Int64) -> DatabaseSnapshot? {
+        if let snapshot = readDBSnapshot(path, now: now, db: SQLiteDatabase(readOnlyAtPath: path)) {
+            return snapshot
+        }
+        // Closed, checkpointed WAL databases may have no sidecars. The macOS
+        // SQLite then fails a normal read-only query with SQLITE_CANTOPEN.
+        // Immutable is safe only if no writer changed the file or introduced a
+        // journal while we read; otherwise discard the result and retry later.
+        guard let version = SQLiteFileVersion.checkpointedWAL(atPath: path),
+            let snapshot = readDBSnapshot(path, now: now, db: SQLiteDatabase(immutableAtPath: path)),
+            SQLiteFileVersion.checkpointedWAL(atPath: path) == version
+        else { return nil }
+        return snapshot
+    }
+
+    private static func readDBSnapshot(
+        _ path: String, now: Int64, db: SQLiteDatabase?
+    ) -> DatabaseSnapshot? {
         // A read transaction gives all three queries the same view of the WAL.
-        guard let db = SQLiteDatabase(readOnlyAtPath: path), let begin = db.prepare("BEGIN"),
+        guard let db, let begin = db.prepare("BEGIN"),
             !begin.step(), begin.reachedEnd,
             let rows = db.prepare("SELECT idx, data, rowid FROM gen_metadata ORDER BY idx, rowid")
                 ?? db.prepare("SELECT idx, data, NULL FROM gen_metadata ORDER BY idx"),

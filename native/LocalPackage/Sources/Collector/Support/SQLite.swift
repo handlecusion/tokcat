@@ -16,10 +16,20 @@ final class SQLiteDatabase {
 
     /// `Connection::open_with_flags(path, READ_ONLY | NO_MUTEX)`.
     /// Fails soft (nil) on any error, like the parsers' early returns.
-    init?(readOnlyAtPath path: String) {
+    convenience init?(readOnlyAtPath path: String) {
+        self.init(filename: path, flags: SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX)
+    }
+
+    /// Only for a checkpointed main file whose version the caller validates
+    /// before and after reading. Immutable skips SQLite's locks and WAL lookup.
+    convenience init?(immutableAtPath path: String) {
+        let uri = URL(fileURLWithPath: path).absoluteString + "?immutable=1"
+        self.init(filename: uri, flags: SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX | SQLITE_OPEN_URI)
+    }
+
+    private init?(filename: String, flags: Int32) {
         var db: OpaquePointer?
-        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX
-        guard sqlite3_open_v2(path, &db, flags, nil) == SQLITE_OK else {
+        guard sqlite3_open_v2(filename, &db, flags, nil) == SQLITE_OK else {
             sqlite3_close_v2(db)
             return nil
         }
@@ -131,6 +141,25 @@ struct SQLiteFileVersion: Equatable {
     private let wal: File?
 
     var identity: Identity { main.identity }
+
+    /// Apple's SQLite cannot always read a closed WAL database without its
+    /// sidecars. Never ignore a WAL or recovery journal that may contain data.
+    static func checkpointedWAL(atPath path: String) -> SQLiteFileVersion? {
+        guard let version = SQLiteFileVersion(path: path) else { return nil }
+        for suffix in ["-wal", "-shm", "-journal"] {
+            var info = stat()
+            guard lstat(path + suffix, &info) != 0, errno == ENOENT else { return nil }
+        }
+        guard let file = try? FileHandle(forReadingFrom: URL(fileURLWithPath: path)) else {
+            return nil
+        }
+        defer { try? file.close() }
+        guard let header = try? file.read(upToCount: 20), header.count == 20,
+            header.prefix(16) == Data("SQLite format 3\0".utf8),
+            header[18] == 2, header[19] == 2
+        else { return nil }
+        return version
+    }
 
     init?(path: String) {
         var info = stat()
