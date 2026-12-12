@@ -136,6 +136,51 @@ import Testing
         #expect(snapshot.windows.count == 5)
     }
 
+    @Test func prefersAbsoluteShellPATHAndSkipsDirectoriesAndNonexecutables() throws {
+        let files = FileManager.default
+        let home = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? files.removeItem(at: home) }
+        let directories = ["directory", "nonexecutable", "preferred", ".local/bin"]
+            .map { home.appendingPathComponent($0) }
+        for directory in directories {
+            try files.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        try files.createDirectory(at: directories[0].appendingPathComponent("agy"), withIntermediateDirectories: true)
+        for index in 1...3 {
+            let path = directories[index].appendingPathComponent("agy")
+            try Data("#!/bin/sh\nexit 1\n".utf8).write(to: path)
+            try files.setAttributes([.posixPermissions: index == 1 ? 0o644 : 0o755], ofItemAtPath: path.path)
+        }
+        let environment = ["PATH": "relative:" + directories.prefix(3).map(\.path).joined(separator: ":")]
+        #expect(AntigravityQuotaProvider.cliExecutable(environment: environment, home: home)
+            == directories[2].appendingPathComponent("agy").path)
+    }
+
+    @Test func retriesFailedOrMalformedCLIOnTheNextFetch() async throws {
+        let files = FileManager.default
+        let home = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let bin = home.appendingPathComponent(".local/bin")
+        try files.createDirectory(at: bin, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: home) }
+        let agy = bin.appendingPathComponent("agy")
+        let environment = ["PATH": "/usr/bin:/bin"]
+        for script in ["#!/bin/sh\nexit 1\n", "#!/bin/sh\nprintf 'not json'\n"] {
+            try Data(script.utf8).write(to: agy)
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agy.path)
+            let failed = await AntigravityQuotaProvider.fetch(environment: environment, home: home)
+            #expect(failed.clientId == "antigravity")
+            #expect(failed.source == "cli")
+            #expect(failed.error != nil)
+            #expect(failed.windows.isEmpty)
+        }
+        let success = "#!/bin/sh\n/bin/cat <<'JSON'\n\(cliResponse)\nJSON\n"
+        try Data(success.utf8).write(to: agy)
+        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agy.path)
+        let recovered = await AntigravityQuotaProvider.fetch(environment: environment, home: home)
+        #expect(recovered.error == nil)
+        #expect(recovered.windows.count == 5)
+    }
+
     @Test func capsSubprocessOutput() {
         let result = outputWithTimeout("/bin/sh", ["-c", "printf abcde"], timeout: 5, maximumOutputBytes: 4)
         guard case .failure(let error) = result else {

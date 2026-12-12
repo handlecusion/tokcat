@@ -23,6 +23,36 @@ import Testing
                                            agentUsage: payload) == "⚠ Antigravity 91%")
     }
 
+    @Test func keepsQuotaAndPlanSelectionWhileStaleThenReplacesItOnRecovery() {
+        let firstStamp = "2026-12-12T00:00:00.000Z"
+        let retryStamp = "2026-12-12T00:30:00.000Z"
+        let first = AgentUsageSnapshot(
+            clientId: "antigravity", source: "cli", updatedAt: firstStamp,
+            windows: [UsageWindow(label: "Gemini · 5h", usedPercent: 35, remainingPercent: 65)])
+        let previous = AgentUsagePayload(generatedAt: firstStamp, agents: [first])
+        let failed = AgentUsageSnapshot(
+            clientId: "antigravity", source: "cli", updatedAt: retryStamp, error: "quota command failed")
+        let now = Date(timeIntervalSince1970: 1_797_035_400)
+        let stale = QuotaStore.carryingLastGood(
+            AgentUsagePayload(generatedAt: retryStamp, agents: [failed]), over: previous, now: now)
+        #expect(stale.agents[0].stale == true)
+        #expect(stale.agents[0].updatedAt == firstStamp)
+        #expect(stale.agents[0].windows == first.windows)
+        #expect(stale.agents[0].error == "quota command failed")
+        let plan = PlanSelection(provider: .antigravity, window: "Gemini · 5h", displayMode: .left)
+        #expect(PlanLogic.computeTrayTitle(mode: .planPercent, stats: nil,
+                                          agentUsage: stale, plan: plan) == "Antigravity 65% left")
+
+        let fresh = AgentUsageSnapshot(
+            clientId: "antigravity", source: "language-server", updatedAt: retryStamp,
+            windows: [UsageWindow(label: "Gemini · 5h", usedPercent: 60, remainingPercent: 40)])
+        let recovered = QuotaStore.carryingLastGood(
+            AgentUsagePayload(generatedAt: retryStamp, agents: [fresh]), over: stale, now: now)
+        #expect(recovered.agents[0] == fresh)
+        #expect(recovered.agents[0].stale == nil)
+        #expect(recovered.agents[0].error == nil)
+    }
+
     @Test func combinesLiveRowsUnderTheDashboardClient() {
         let rows = ["gemini-4-neon", "claude-sonnet-4-6"].map {
             TraceRow(client: "antigravity", agent: "main", model: $0,
