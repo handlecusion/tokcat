@@ -48,7 +48,7 @@ public final class QuotaStore: ObservableObject {
     var pendingUserRefresh = false
 
     /// The provider fan-out, injectable so the refresh state machine can be
-    /// tested without four upstream calls. Production never replaces it; it
+    /// tested without upstream calls. Production never replaces it; it
     /// is not public, so nothing outside this module can.
     var runProviders: @Sendable () async -> AgentUsagePayload = {
         await AgentQuota.run()

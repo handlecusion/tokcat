@@ -28,6 +28,7 @@ struct AgentLimitsCard: View {
     private static let limitRows: [String: [String]] = [
         "codex": ["Session", "Weekly"],
         "claude": ["Session", "Weekly"],
+        "antigravity": ["5h", "Weekly"],
         "gemini": ["Pro", "Flash"],
         "grok": ["Monthly"],
         "cursor": ["Cursor Models", "Other Models"],
@@ -191,10 +192,17 @@ struct AgentLimitsCard: View {
         let fill = min(100.0, max(0.0, remaining ?? 0))
         let leftText = remaining.map { "\(Int(max(0, $0).rounded()))% left" } ?? "No data"
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(label)
-                Spacer()
-                Text(resetText ?? leftText)
+            // A model group plus its reset time can exceed a three-column tile.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(label).fixedSize()
+                    Spacer(minLength: 4)
+                    Text(resetText ?? leftText).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                    Text(resetText ?? leftText)
+                }
             }
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(.secondary)
@@ -251,6 +259,7 @@ struct AgentLimitsCard: View {
         if snapshot?.stale == true { return "Stale" }
         if snapshot?.error != nil { return "Error" }
         if let windows = snapshot?.windows, !windows.isEmpty {
+            if snapshot?.source == "language-server" { return "Local" }
             return snapshot?.source.uppercased() ?? ""
         }
         if isLive { return "Live" }

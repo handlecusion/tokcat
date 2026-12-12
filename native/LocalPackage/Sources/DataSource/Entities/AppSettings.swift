@@ -24,6 +24,7 @@ public enum PlanProvider: String, Sendable, Codable, CaseIterable {
     case claude
     case codex
     case grok
+    case antigravity
     case cursor
 }
 
@@ -35,18 +36,19 @@ public enum PlanDisplayMode: String, Sendable, Codable, CaseIterable {
 // Providers that expose a plan/quota cap, so a "% used / % left" is
 // meaningful. Purely log-parsed clients (gemini, copilot, …) only report
 // cumulative tokens and are intentionally excluded.
-public let planCapableProviders: [String] = ["claude", "codex", "grok", "cursor"]
+public let planCapableProviders: [String] = ["claude", "codex", "grok", "cursor", "antigravity"]
 
 // Clients the Agent limits card gives a tile to before any snapshot arrives,
 // so a signed-out or erroring provider still has a visible place to report
 // from. Anything else only earns a tile while it is actually reporting quota.
-public let quotaTileProviders: [String] = ["claude", "codex", "gemini", "grok", "cursor"]
+public let quotaTileProviders: [String] = ["claude", "codex", "gemini", "grok", "cursor", "antigravity"]
 
 // Short labels shown in the (text-only) menubar title.
 public let planProviderLabels: [String: String] = [
     "claude": "Claude",
     "codex": "Codex",
     "grok": "Grok",
+    "antigravity": "Antigravity",
     "cursor": "Cursor",
 ]
 

@@ -341,7 +341,7 @@ public enum GrokQuotaProvider {
         } catch {
             return nil
         }
-        defer { killAndReap(process) }
+        defer { killSubprocess(process) }
 
         let lines = LineChannel()
         let readBox = UncheckedHandleBox(handle: stdout.fileHandleForReading)
