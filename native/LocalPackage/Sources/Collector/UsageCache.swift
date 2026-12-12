@@ -1,21 +1,35 @@
 import Foundation
 
-/// In-memory per-file parse cache for the collector: (path, size, mtime-ns)
-/// → parsed [UsageMessage]. Owned by DashboardStore so the 30-minute
+/// In-memory per-file parse cache for the collector. Owned by DashboardStore so the 30-minute
 /// auto-refresh and manual refreshes only re-parse files that changed;
 /// tokcat-dump / parity runs pass no cache and stay cold.
 ///
-/// Only parsers whose output is a pure per-file function use it (claude,
-/// codex — both keep all merge/delta state local to one file). Parsers with
-/// cross-file inputs (grok reads sibling metadata files) do not.
+/// Parsers supply the inputs that affect their result. For Antigravity the
+/// SQLite database and its write-ahead log are both inputs.
 ///
 /// Entries for paths not seen during a run are evicted at the end of that
 /// run (beginRun/endRun bracket one collectMessages pass). Never persisted.
 public final class UsageCache: @unchecked Sendable {
-    struct Entry {
-        var size: Int64
-        var mtimeNs: Int64
+    private enum Version: Equatable {
+        case file(size: Int64, mtimeNs: Int64)
+        case sqlite(SQLiteFileVersion)
+    }
+
+    struct ParsedDatabase {
         var messages: [UsageMessage]
+        var refreshAt: Int64? = nil
+    }
+
+    private struct Entry {
+        var version: Version
+        var result: ParsedDatabase
+        var parsedAt: Int64?
+
+        func matches(_ version: Version, now: Int64?) -> Bool {
+            guard self.version == version else { return false }
+            guard let now else { return true }
+            return now >= (parsedAt ?? .min) && now < (result.refreshAt ?? .max)
+        }
     }
 
     private let lock = NSLock()
@@ -61,21 +75,39 @@ public final class UsageCache: @unchecked Sendable {
         let mtimeNs =
             Int64(sb.st_mtimespec.tv_sec) * 1_000_000_000 + Int64(sb.st_mtimespec.tv_nsec)
 
+        let version = Version.file(size: size, mtimeNs: mtimeNs)
+        return messages(for: path, version: version) {
+            ParsedDatabase(messages: parse(path))
+        }
+    }
+
+    /// WAL commits can change the snapshot without modifying the main file.
+    /// Read failures are retried even if both files keep the same metadata.
+    func databaseMessages(for path: String, now: Int64, parse: () -> ParsedDatabase?)
+        -> [UsageMessage]
+    {
+        guard let version = SQLiteFileVersion(path: path) else { return parse()?.messages ?? [] }
+        return messages(for: path, version: .sqlite(version), now: now, parse: parse)
+    }
+
+    private func messages(
+        for path: String, version: Version, now: Int64? = nil, parse: () -> ParsedDatabase?
+    ) -> [UsageMessage] {
         lock.lock()
-        touched.insert(path)
-        if let entry = entries[path], entry.size == size, entry.mtimeNs == mtimeNs {
-            let messages = entry.messages
+        if let entry = entries[path], entry.matches(version, now: now) {
+            touched.insert(path)
             lock.unlock()
-            return messages
+            return entry.result.messages
         }
         missCount += 1
         lock.unlock()
 
-        let messages = parse(path)
+        guard let result = parse() else { return [] }
         lock.lock()
-        entries[path] = Entry(size: size, mtimeNs: mtimeNs, messages: messages)
+        touched.insert(path)
+        entries[path] = Entry(version: version, result: result, parsedAt: now)
         lock.unlock()
-        return messages
+        return result.messages
     }
 }
 
@@ -87,11 +119,15 @@ func parseFilesInOrder(
     cache: UsageCache?,
     _ parseFile: @escaping @Sendable (String) -> [UsageMessage]
 ) -> [UsageMessage] {
-    @Sendable func parseOne(_ path: String) -> [UsageMessage] {
+    parseFilesInOrder(files) { path in
         if let cache { return cache.messages(for: path, parse: parseFile) }
         return parseFile(path)
     }
+}
 
+func parseFilesInOrder(
+    _ files: [String], _ parseOne: @escaping @Sendable (String) -> [UsageMessage]
+) -> [UsageMessage] {
     if files.count <= 1 {
         return files.flatMap(parseOne)
     }

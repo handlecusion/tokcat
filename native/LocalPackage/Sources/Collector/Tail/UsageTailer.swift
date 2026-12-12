@@ -16,6 +16,7 @@ import Foundation
 // Cursor:       no local ledger — Model's CursorLiveProvider diffs
 //               GetAggregatedUsageEvents and calls `ingest`.
 // Aside:        ~/.aside/u/<account>/sessions/**/messages.jsonl
+// Antigravity:  ~/.gemini/antigravity{,-cli}/conversations/**/*.db
 
 let tailClientClaude = "claude-code"
 let tailClientCodex = "codex-cli"
@@ -159,11 +160,24 @@ struct HermesTailSnapshot: Equatable {
     var cacheWrite: Int64 = 0
 }
 
+private struct AntigravityTailVersion {
+    var files: SQLiteFileVersion
+    var refreshAt: Int64?
+
+    func matches(_ version: SQLiteFileVersion, now: Int64) -> Bool {
+        files == version && (refreshAt.map { now < $0 } ?? true)
+    }
+}
+
+private enum AntigravityFileBaseline {
+    case awaitingTimestamp
+    case settled
+}
+
 /// Construction knobs for the tailer. The default configuration reads the
 /// live environment; `simulatedHome` re-roots every source under one
-/// directory (DIR/.claude/projects, DIR/.codex/sessions, DIR/.grok/sessions,
-/// DIR/.hermes/state.db) for deterministic replays, and `nowMs` injects a
-/// fixed clock so window math is reproducible.
+/// directory for deterministic replays, and `nowMs` injects a fixed clock so
+/// window math is reproducible.
 public struct UsageTailerConfig: Sendable {
     public var simulatedHome: String?
     public var nowMs: (@Sendable () -> Int64)?
@@ -185,6 +199,10 @@ public actor UsageTailer {
     private(set) var seen: [String: Int] = [:]
     private var cold = true
     private var hermesSnapshots: [String: HermesTailSnapshot] = [:]
+    private var antigravityVersions: [String: AntigravityTailVersion] = [:]
+    /// A later WAL write or checkpoint can advance a generation's file-time
+    /// fallback. Remember those baselines even after their events age out.
+    private var antigravityFileBaselines: [String: AntigravityFileBaseline] = [:]
     /// Last mtime seen for each directory, keyed by path — the walk's pruning
     /// signal. Nanoseconds, so two changes inside one millisecond can't cancel
     /// out into "unchanged".
@@ -240,6 +258,7 @@ public actor UsageTailer {
         let coldCutoffMs = nowMs - coldScanLookbackSecs * 1000
 
         added += tickHermes(isCold: isCold)
+        added += tickAntigravity(nowMs: nowMs)
 
         let isFullScan = isCold || nowMs - lastFullScanMs >= config.fullScanIntervalMs
         if isFullScan { lastFullScanMs = nowMs }
@@ -776,6 +795,66 @@ public actor UsageTailer {
         return added
     }
 
+    // MARK: - Antigravity
+
+    private func tickAntigravity(nowMs: Int64) -> Int {
+        guard let home = config.simulatedHome ?? homeDir() else { return 0 }
+        let cliHome = config.simulatedHome == nil ? AntigravityParser.cliHome : nil
+        let cutoff = nowMs - eventWindowSecs * 1_000
+        let paths = AntigravityParser.conversationRoots(home: home, cliHome: cliHome).flatMap {
+            collectFiles($0) { rustExtension($0) == "db" }
+        }
+        let pathSet = Set(paths)
+        for path in antigravityVersions.keys where !pathSet.contains(path) {
+            antigravityVersions[path] = nil
+        }
+        var added = 0
+
+        for path in paths {
+            guard let version = SQLiteFileVersion(path: path),
+                antigravityVersions[path]?.matches(version, now: nowMs) != true,
+                let snapshot = AntigravityParser.parseDBSnapshot(path, now: nowMs)
+            else { continue }
+
+            // A commit may land during the read. Its rows will be picked
+            // up on the next tick if they weren't in this snapshot.
+            if SQLiteFileVersion(path: path) == version {
+                antigravityVersions[path] = AntigravityTailVersion(
+                    files: version, refreshAt: snapshot.refreshAt)
+            }
+
+            for generation in snapshot.generations {
+                if recordAntigravity(generation, cutoff: cutoff) { added += 1 }
+            }
+        }
+        return added
+    }
+
+    private func recordAntigravity(_ generation: AntigravityParser.Generation, cutoff: Int64) -> Bool {
+        let message = generation.message
+        guard let key = message.dedupKey else { return false }
+        let recent = message.timestampMs >= cutoff
+        let baseline = antigravityFileBaselines[key]
+        let hasEvent = seen[key] != nil
+        // Some clients commit the generation before its timestamped step.
+        let resolvedTimestamp = baseline == .awaitingTimestamp && !generation.usesFallbackTimestamp
+        if resolvedTimestamp {
+            antigravityFileBaselines[key] = .settled
+        } else if generation.usesFileTimestamp && baseline == nil {
+            antigravityFileBaselines[key] = recent || hasEvent ? .settled : .awaitingTimestamp
+        }
+
+        guard recent, hasEvent || baseline == nil || resolvedTimestamp else { return false }
+        let tokens = message.tokens
+        return pushEvent(
+            UsageEvent(
+                tsMs: message.timestampMs, client: AntigravityParser.clientName,
+                agent: "main", model: message.modelId, input: tokens.input,
+                output: satAdd(tokens.output, tokens.reasoning),
+                cacheRead: tokens.cacheRead, cacheWrite: tokens.cacheWrite),
+            dedupKey: key)
+    }
+
     // MARK: - Event ring (usage_tail.rs:636-670)
 
     /// Append an event, deduplicating against `dedupKey` (use `""` to skip
@@ -798,11 +877,23 @@ public actor UsageTailer {
 
     private func trimEvents() {
         let cutoff = now() - eventWindowSecs * 1000
-        let before = events.count
-        events.removeAll { $0.tsMs < cutoff }
-        if events.count == before { return }
-        // Indices into `events` shifted; the whole index map is stale.
-        seen.removeAll()
+        guard events.contains(where: { $0.tsMs < cutoff }) else { return }
+        let antigravityKeys: [Int: String] = Dictionary(uniqueKeysWithValues: seen.compactMap { key, index in
+            key.hasPrefix("antigravity:") ? (index, key) : nil
+        })
+        var survivingKeys: [String: Int] = [:]
+        var index = 0
+        var survivors = 0
+        events.removeAll { event in
+            defer { index += 1 }
+            guard event.tsMs >= cutoff else { return true }
+            // Changed database snapshots include these rows again, so keep
+            // their keys indexed when unrelated events expire.
+            if let key = antigravityKeys[index] { survivingKeys[key] = survivors }
+            survivors += 1
+            return false
+        }
+        seen = survivingKeys
     }
 
     // MARK: - Rates & trace (usage_tail.rs:672-725)

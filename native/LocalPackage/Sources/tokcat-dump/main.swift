@@ -8,7 +8,8 @@
 //     `usage_dump tail-sim`. DIR is treated as a fake home: it may contain
 //     .claude/projects/**/*.jsonl, .codex/sessions/**/*.jsonl,
 //     .grok/sessions/**/updates.jsonl, .omp/agent/sessions/**/*.jsonl, and
-//     .hermes/state.db. Pass --now-ms with fixtures carrying fixed
+//     .hermes/state.db or .gemini/{antigravity,antigravity-cli}/conversations/*.db.
+//     Pass --now-ms with fixtures carrying fixed
 //     timestamps for deterministic windows.
 //   tokcat-dump tail-live [--ticks N] [--window-secs N]
 //     dev smoke: runs the live tailer against the real environment for N

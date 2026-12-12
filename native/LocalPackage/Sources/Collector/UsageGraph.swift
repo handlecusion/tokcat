@@ -43,6 +43,7 @@ public enum UsageGraph {
         // Swift-only (no Rust counterpart); kept out of the parity rosters.
         ("omp", OmpParser.parse),
         ("aside", AsideParser.parse),
+        (AntigravityParser.clientName, AntigravityParser.parse),
     ]
 
     /// Port of run(): parse, optionally filter to a year, aggregate.
@@ -95,7 +96,11 @@ public enum UsageGraph {
             if msg.cost <= 0.0 {
                 let key = "\(msg.modelId)\u{0}\(msg.providerId)"
                 let price: Price
-                if let cached = priceCache[key] {
+                if msg.client == AntigravityParser.clientName,
+                    let rate = antigravityPrice(model: msg.modelId, timestampMs: msg.timestampMs)
+                {
+                    price = rate
+                } else if let cached = priceCache[key] {
                     price = cached
                 } else {
                     price = bundledPrice(model: msg.modelId, provider: msg.providerId)

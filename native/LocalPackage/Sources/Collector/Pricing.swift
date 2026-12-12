@@ -325,3 +325,25 @@ func bundledPrice(model: String, provider: String) -> Price {
     default: return Price(0.0, 0.0, 0.0, 0.0)
     }
 }
+
+// Standard text rates per million tokens from https://ai.google.dev/gemini-api/docs/pricing.
+// Keep Antigravity's model aliases and date-sensitive rates outside the shared
+// Rust parity table. Subscription quota and estimated API cost are independent.
+func antigravityPrice(model: String, timestampMs: Int64) -> Price? {
+    switch model {
+    case "gemini-4-carbon", "gemini-4-argon":
+        return Price(4, 20, 0.2, 0)
+    case "gemini-4-neon":
+        return Price(3, 15, 0.15, 0)
+    case "gemini-4-hydrogen":
+        return Price(1.5, 7.5, 0.075, 0)
+    case "gemini-3.5-flash-lite":
+        return Price(0.3, 2.5, 0.03, 0)
+    case "gemini-3.6-flash", "gemini-3.8-flash":
+        // The introductory rate runs through December 2026.
+        return timestampMs < 1_798_761_600_000
+            ? Price(0.75, 3.75, 0.075, 0) : Price(1.5, 7.5, 0.15, 0)
+    default:
+        return nil
+    }
+}
