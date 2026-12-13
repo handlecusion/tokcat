@@ -1,7 +1,4 @@
 import Foundation
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
 import Testing
 
 @testable import Collector
@@ -32,8 +29,7 @@ import Testing
     }
 
     @Test func mapsEachGroupAndBucketFromStructuredCLIOutput() throws {
-        let snapshot = try AntigravityQuotaProvider.snapshot(
-            from: Data(cliResponse.utf8), source: .cli, now: now)
+        let snapshot = try AntigravityQuotaProvider.snapshot(from: Data(cliResponse.utf8), now: now)
 
         #expect(snapshot.clientId == "antigravity")
         #expect(snapshot.source == "cli")
@@ -49,16 +45,6 @@ import Testing
         #expect(snapshot.windows[2].resetsAt == "2025-12-19T16:00:00.125Z")
     }
 
-    @Test func mapsSameWindowsFromConnectRPCEnvelope() throws {
-        let cli = try AntigravityQuotaProvider.snapshot(
-            from: Data(cliResponse.utf8), source: .cli, now: now)
-        let rpc = try AntigravityQuotaProvider.snapshot(
-            from: Data("{\"response\":\(summary)}".utf8), source: .languageServer, now: now)
-
-        #expect(rpc.source == "language-server")
-        #expect(rpc.windows == cli.windows)
-    }
-
     @Test func omitsZeroTimestampResetWithoutChangingQuotaOrRealResetTimes() throws {
         let summary = """
             {"groups":[{"name":"Claude and GPT models","buckets":[
@@ -68,21 +54,17 @@ import Testing
               {"window":"future","remaining_fraction":0.25,"reset_time":"2025-12-12T17:00:00Z"}
             ]}]}
             """
-        for source in [AntigravityQuotaProvider.Source.cli, .languageServer] {
-            let response = source == .cli
-                ? "{\"status\":\"SUCCESS\",\"command\":{\"name\":\"usage\",\"data\":\(summary)}}"
-                : "{\"response\":\(summary)}"
-            let result = try AntigravityQuotaProvider.snapshot(from: Data(response.utf8), source: source, now: now)
-            #expect(result.windows.map(\.remainingPercent) == [100, 100, 50, 25])
-            #expect(result.windows[0].resetsAt == nil)
-            #expect(result.windows[0].resetText == nil)
-            #expect(result.windows[1].resetsAt == nil)
-            #expect(result.windows[1].resetText == nil)
-            #expect(result.windows[2].resetsAt == "2025-12-12T15:00:00.000Z")
-            #expect(result.windows[2].resetText == "Resets now")
-            #expect(result.windows[3].resetsAt == "2025-12-12T17:00:00.000Z")
-            #expect(result.windows[3].resetText == "Resets in 1h")
-        }
+        let response = "{\"status\":\"SUCCESS\",\"command\":{\"name\":\"usage\",\"data\":\(summary)}}"
+        let result = try AntigravityQuotaProvider.snapshot(from: Data(response.utf8), now: now)
+        #expect(result.windows.map(\.remainingPercent) == [100, 100, 50, 25])
+        #expect(result.windows[0].resetsAt == nil)
+        #expect(result.windows[0].resetText == nil)
+        #expect(result.windows[1].resetsAt == nil)
+        #expect(result.windows[1].resetText == nil)
+        #expect(result.windows[2].resetsAt == "2025-12-12T15:00:00.000Z")
+        #expect(result.windows[2].resetText == "Resets now")
+        #expect(result.windows[3].resetsAt == "2025-12-12T17:00:00.000Z")
+        #expect(result.windows[3].resetText == "Resets in 1h")
     }
 
     @Test func rejectsUnsuccessfulAndEmptyQuotaResponses() {
@@ -98,73 +80,123 @@ import Testing
             """,
         ] {
             #expect(throws: QuotaError.self) {
-                try AntigravityQuotaProvider.snapshot(from: Data(response.utf8), source: .cli, now: now)
+                try AntigravityQuotaProvider.snapshot(from: Data(response.utf8), now: now)
             }
         }
     }
 
-    @Test func usesExplicitLoopbackAddressAndConnectHeaders() throws {
-        let request = try #require(AntigravityQuotaProvider.loopbackRequest(environment: [
-            "ANTIGRAVITY_LS_ADDRESS": "localhost:45015",
-            "ANTIGRAVITY_LS_PORT": "45016",
-            "ANTIGRAVITY_CSRF_TOKEN": "sample-token",
-        ]))
-        #expect(request.url?.absoluteString == "http://127.0.0.1:45015/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary")
-        #expect(request.httpMethod == "POST")
-        #expect(request.httpBody == Data("{}".utf8))
-        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(request.value(forHTTPHeaderField: "Connect-Protocol-Version") == "1")
-        #expect(request.value(forHTTPHeaderField: "X-Codeium-Csrf-Token") == "sample-token")
+    @Test func parsesVersionsTheUsageSubcommandRequires() {
+        #expect(AntigravityQuotaProvider.parseCLIVersion("1.5.22\n")?.supportsUsageCommand == true)
+        #expect(AntigravityQuotaProvider.parseCLIVersion("v1.5.22")?.supportsUsageCommand == true)
+        #expect(AntigravityQuotaProvider.parseCLIVersion("agy_acp_server_1.6.0")?.supportsUsageCommand == true)
+        #expect(AntigravityQuotaProvider.parseCLIVersion("1.5.21")?.supportsUsageCommand == false)
+        #expect(AntigravityQuotaProvider.parseCLIVersion("1.5.22-rc.1")?.supportsUsageCommand == false)
+        #expect(AntigravityQuotaProvider.parseCLIVersion("1.4.99")?.supportsUsageCommand == false)
+        #expect(AntigravityQuotaProvider.parseCLIVersion("not-a-version") == nil)
+        #expect(AntigravityQuotaProvider.probeTimeout == 30)
     }
 
-    @Test func rejectsNonLoopbackAndCredentialOrPathComponents() throws {
-        for address in [
-            "https://remote.example:45015", "http://127.0.0.1.remote.example:45015",
-            "http://127.0.0.1:45015@remote.example:45016", "http://user@127.0.0.1:45015",
-            "http://127.0.0.1:45015/path", "http://127.0.0.1:45015?x=y",
-            "ftp://127.0.0.1:45015", "http://127.0.0.1:65536",
-        ] {
-            #expect(AntigravityQuotaProvider.loopbackRequest(environment: ["ANTIGRAVITY_LS_ADDRESS": address]) == nil)
-        }
-        let request = try #require(AntigravityQuotaProvider.loopbackRequest(environment: [
-            "ANTIGRAVITY_LS_ADDRESS": "http://remote.example:45015",
-            "ANTIGRAVITY_LS_PORT": "45016",
-            "ANTIGRAVITY_CSRF_TOKEN": "bad\r\nheader",
-        ]))
-        #expect(request.url?.port == 45016)
-        #expect(request.url?.host == "127.0.0.1")
-        #expect(request.value(forHTTPHeaderField: "X-Codeium-Csrf-Token") == nil)
-    }
-
-    @Test func invokesTheOfficialInstallPathWithoutShellPATH() async throws {
-        let files = FileManager.default
-        let home = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let bin = home.appendingPathComponent(".local/bin")
-        try files.createDirectory(at: bin, withIntermediateDirectories: true)
-        defer { try? files.removeItem(at: home) }
-
-        let agy = bin.appendingPathComponent("agy")
-        let script = """
+    @Test func invokesUsageJsonAfterANewEnoughVersion() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        try installAgy(home, script: """
             #!/bin/sh
-            [ "$#" -eq 6 ] && [ "$1" = "-p" ] && [ "$2" = "/usage" ] &&
-              [ "$3" = "--output-format" ] && [ "$4" = "json" ] &&
-              [ "$5" = "--log-file" ] && [ "$6" = "/dev/null" ] || exit 2
+            printf '%s\\n' "$*" >> agy-invocations
+            if [ "$1" = "--version" ]; then
+              printf '1.5.22\\n'
+              exit 0
+            fi
+            [ "$1" = "usage" ] && [ "$2" = "--json" ] && [ "$#" -eq 2 ] || exit 2
             /bin/cat <<'JSON'
             \(cliResponse)
             JSON
-            """
-        try Data(script.utf8).write(to: agy)
-        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agy.path)
+            """)
 
-        let snapshot = await AntigravityQuotaProvider.fetch(environment: ["PATH": "/usr/bin:/bin"], home: home)
+        let snapshot = await AntigravityQuotaProvider.fetch(
+            environment: ["PATH": "/usr/bin:/bin"], home: home)
         #expect(snapshot.error == nil)
         #expect(snapshot.source == "cli")
         #expect(snapshot.windows.count == 5)
+        #expect(invocations(in: home) == ["--version", "usage --json"])
+    }
+
+    @Test func doesNotRunUsageWhenTheInstalledCLIIsOlderThan1522() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        try installAgy(home, script: """
+            #!/bin/sh
+            printf '%s\\n' "$*" >> agy-invocations
+            if [ "$1" = "--version" ]; then
+              printf '1.5.21\\n'
+              exit 0
+            fi
+            printf 'should-not-run\\n'
+            exit 0
+            """)
+
+        let snapshot = await AntigravityQuotaProvider.fetch(
+            environment: ["PATH": "/usr/bin:/bin"], home: home)
+        #expect(snapshot.error == AntigravityQuotaProvider.updateMessage)
+        #expect(snapshot.windows.isEmpty)
+        #expect(invocations(in: home) == ["--version"])
+    }
+
+    @Test func stopsWhenTheUsageSubcommandIsRejected() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        try installAgy(home, script: """
+            #!/bin/sh
+            printf '%s\\n' "$*" >> agy-invocations
+            if [ "$1" = "--version" ]; then
+              printf 'not-a-version\\n'
+              exit 0
+            fi
+            echo 'error: unexpected argument "usage"' >&2
+            exit 2
+            """)
+
+        let snapshot = await AntigravityQuotaProvider.fetch(
+            environment: ["PATH": "/usr/bin:/bin"], home: home)
+        #expect(snapshot.error == AntigravityQuotaProvider.updateMessage)
+        #expect(snapshot.windows.isEmpty)
+        #expect(invocations(in: home) == ["--version", "usage --json"])
+    }
+
+    @Test func reportsSignedOutWithoutLaunchingAnotherCommand() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        try installAgy(home, script: """
+            #!/bin/sh
+            printf '%s\\n' "$*" >> agy-invocations
+            if [ "$1" = "--version" ]; then
+              printf '1.5.28\\n'
+              exit 0
+            fi
+            echo 'Please sign in to view account usage.' >&2
+            exit 1
+            """)
+
+        let snapshot = await AntigravityQuotaProvider.fetch(
+            environment: ["PATH": "/usr/bin:/bin"], home: home)
+        #expect(snapshot.error == AntigravityQuotaProvider.signInMessage)
+        #expect(snapshot.windows.isEmpty)
+        #expect(invocations(in: home) == ["--version", "usage --json"])
+    }
+
+    @Test func reportsAMissingCLIWithoutSpawning() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let snapshot = await AntigravityQuotaProvider.fetch(
+            environment: ["PATH": "/usr/bin:/bin"], home: home)
+        #expect(snapshot.error == AntigravityQuotaProvider.missingCLIMessage)
+        #expect(snapshot.source == "cli")
+        #expect(snapshot.windows.isEmpty)
+        #expect(invocations(in: home).isEmpty)
     }
 
     @Test func prefersAbsoluteShellPATHAndSkipsDirectoriesAndNonexecutables() throws {
         let files = FileManager.default
-        let home = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let home = try makeHome()
         defer { try? files.removeItem(at: home) }
         let directories = ["directory", "nonexecutable", "preferred", ".local/bin"]
             .map { home.appendingPathComponent($0) }
@@ -183,25 +215,30 @@ import Testing
     }
 
     @Test func retriesFailedOrMalformedCLIOnTheNextFetch() async throws {
-        let files = FileManager.default
-        let home = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let bin = home.appendingPathComponent(".local/bin")
-        try files.createDirectory(at: bin, withIntermediateDirectories: true)
-        defer { try? files.removeItem(at: home) }
-        let agy = bin.appendingPathComponent("agy")
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
         let environment = ["PATH": "/usr/bin:/bin"]
-        for script in ["#!/bin/sh\nexit 1\n", "#!/bin/sh\nprintf 'not json'\n"] {
-            try Data(script.utf8).write(to: agy)
-            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agy.path)
+        for script in [
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> agy-invocations\nexit 1\n",
+            "#!/bin/sh\nprintf 'not json\\n'\n",
+        ] {
+            try installAgy(home, script: script)
             let failed = await AntigravityQuotaProvider.fetch(environment: environment, home: home)
             #expect(failed.clientId == "antigravity")
             #expect(failed.source == "cli")
             #expect(failed.error != nil)
             #expect(failed.windows.isEmpty)
         }
-        let success = "#!/bin/sh\n/bin/cat <<'JSON'\n\(cliResponse)\nJSON\n"
-        try Data(success.utf8).write(to: agy)
-        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agy.path)
+        try installAgy(home, script: """
+            #!/bin/sh
+            if [ "$1" = "--version" ]; then
+              printf '1.5.22\\n'
+              exit 0
+            fi
+            /bin/cat <<'JSON'
+            \(cliResponse)
+            JSON
+            """)
         let recovered = await AntigravityQuotaProvider.fetch(environment: environment, home: home)
         #expect(recovered.error == nil)
         #expect(recovered.windows.count == 5)
@@ -214,5 +251,37 @@ import Testing
             return
         }
         #expect(error.message == "Command output is too large.")
+    }
+
+    @Test func capturedOutputKeepsStderrOnANonZeroExit() {
+        let result = capturedOutputWithTimeout(
+            "/bin/sh", ["-c", "printf 'out\\n'; printf 'err\\n' >&2; exit 3"], timeout: 5)
+        guard case .success(.failed(let stdout, let stderr)) = result else {
+            Issue.record("Expected a failed run with both pipes, got \(result)")
+            return
+        }
+        #expect(String(decoding: stdout, as: UTF8.self) == "out\n")
+        #expect(String(decoding: stderr, as: UTF8.self) == "err\n")
+    }
+
+    private func makeHome() throws -> URL {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tokcat-agy-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        return home
+    }
+
+    private func installAgy(_ home: URL, script: String) throws {
+        let bin = home.appendingPathComponent(".local/bin")
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        let agy = bin.appendingPathComponent("agy")
+        try Data(script.utf8).write(to: agy)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agy.path)
+    }
+
+    private func invocations(in home: URL) -> [String] {
+        let url = home.appendingPathComponent("agy-invocations")
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
     }
 }

@@ -63,6 +63,7 @@ struct SettingsSheet: View {
                         menubarIconSection
                         liveTraceSection
                         cursorUsageSection
+                        antigravityQuotaSection
                         agentsSection
                         aboutSection
                         quitSection
@@ -240,6 +241,34 @@ struct SettingsSheet: View {
                 store.refresh()
             }
             cursorUsageBusy = false
+        }
+    }
+
+    // MARK: - Antigravity limits (opt-in `agy usage`)
+
+    private var antigravityQuotaSection: some View {
+        section(label: "Antigravity limits") {
+            toggleRow(
+                label: "Check limits with agy",
+                isOn: Binding(
+                    get: { store.settings.antigravityQuota },
+                    set: { setAntigravityQuota($0) }))
+            Text("Runs the agy CLI when this window is open or you choose Refresh Now, at most every 5 minutes. agy contacts Google, and Google has suspended accounts for some third-party usage tools. Local token history stays on either way.")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 6)
+        }
+    }
+
+    /// The opt-in itself does not poll. Turning it on requests one read
+    /// because the popover is already open; QuotaStore still enforces the
+    /// 5-minute gap and will not start a second `agy` if one is running.
+    private func setAntigravityQuota(_ enabled: Bool) {
+        store.settings.antigravityQuota = enabled
+        quotaStore.setAntigravityQuotaEnabled(enabled)
+        if enabled {
+            quotaStore.refreshAntigravityIfDue()
         }
     }
 

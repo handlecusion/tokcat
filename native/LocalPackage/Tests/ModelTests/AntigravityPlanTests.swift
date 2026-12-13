@@ -44,7 +44,7 @@ import Testing
                                           agentUsage: stale, plan: plan) == "Antigravity 65% left")
 
         let fresh = AgentUsageSnapshot(
-            clientId: "antigravity", source: "language-server", updatedAt: retryStamp,
+            clientId: "antigravity", source: "cli", updatedAt: retryStamp,
             windows: [UsageWindow(label: "Gemini · 5h", usedPercent: 60, remainingPercent: 40)])
         let recovered = QuotaStore.carryingLastGood(
             AgentUsagePayload(generatedAt: retryStamp, agents: [fresh]), over: stale, now: now)

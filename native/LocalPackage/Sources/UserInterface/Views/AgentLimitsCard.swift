@@ -259,7 +259,6 @@ struct AgentLimitsCard: View {
         if snapshot?.stale == true { return "Stale" }
         if snapshot?.error != nil { return "Error" }
         if let windows = snapshot?.windows, !windows.isEmpty {
-            if snapshot?.source == "language-server" { return "Local" }
             return snapshot?.source.uppercased() ?? ""
         }
         if isLive { return "Live" }

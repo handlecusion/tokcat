@@ -91,7 +91,7 @@ For live activity, a JSONL tailer tracks recent growth in supported session logs
   <img src="docs/screenshots/live-session-aside.png" alt="Live session card: per-client tokens/min over the last 10 minutes" width="640" />
 </p>
 
-For agent-limit cards, Tokcat reads existing Codex, Claude, and Grok Build OAuth credentials plus Cursor's local session token, and asks those vendors' usage endpoints for quota windows. Antigravity reports model-group limits through its local language server or the signed-in `agy` CLI, which can contact Google. Those vendor calls are separate from the local usage history and are not telemetry.
+For agent-limit cards, Tokcat reads existing Codex, Claude, and Grok Build OAuth credentials plus Cursor's local session token, and asks those vendors' usage endpoints for quota windows. Antigravity token history stays on the local SQLite databases and does not use the network. Antigravity account limits are off unless you turn them on in Settings. When they are on, Tokcat runs `agy usage --json` (Antigravity CLI 1.5.22 or newer) only while Agent Limits is open or you choose Refresh Now, at most once every 5 minutes. That command contacts Google. Google has suspended accounts for some third-party tools that check Antigravity usage. Those vendor calls are separate from the local usage history and are not telemetry.
 
 The SwiftUI layer renders the payload as an Overview dashboard with per-client tabs. Each tab shares the same year selector, theme picker, 2D/3D usage card, limit card, live session rows, and streak summaries.
 
@@ -149,7 +149,7 @@ Pick between two styles in Settings: the spinning cat or a party parrot. During 
 |---------|---------|
 | **2D / 3D usage views** | Recent 30-day stacked token bars or interactive full-year 3D tile graph with orbit controls, persistent camera, and auto-fit-to-active-tiles framing. |
 | **Overview + client tabs** | Switch between all-client totals and dedicated tabs for Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, and Antigravity when data is present. |
-| **Agent limits** | Codex, Claude, Grok Build, Cursor, and Antigravity quota cards show session, weekly, monthly, credits, model, reset, and remaining-limit windows when local credentials are available. Cursor shows one row per billing-period model pool (Cursor Models, Other Models), matching its own Plan & Usage page. Quotas are re-fetched on launch, every 30 minutes after that, when the popover opens on a snapshot older than a minute, and on demand from Refresh Now. |
+| **Agent limits** | Codex, Claude, Grok Build, Cursor, and Antigravity quota cards show session, weekly, monthly, credits, model, reset, and remaining-limit windows when local credentials are available. Cursor shows one row per billing-period model pool (Cursor Models, Other Models), matching its own Plan & Usage page. Codex, Claude, Grok, and Cursor quotas are re-fetched on launch, every 30 minutes after that, when the popover opens on a stale snapshot, and on demand from Refresh Now. Antigravity limits stay off until Settings → Antigravity limits is on. Tokcat then runs `agy usage` only while Agent Limits is open or you choose Refresh Now, at most once every 5 minutes, and not on the 30-minute loop. |
 | **Live menu-bar title** | Today's tokens, today's cost, total tokens, total cost, live tokens/min, plan usage percent, or icon-only. The live signal re-ticks every 5 seconds. |
 | **Plan usage in the menu bar** | Show a single "% used" or "% left" number from Claude, Codex, Grok, Cursor, or Antigravity — or leave it on Auto, which tracks whichever window is closest to its cap. |
 | **Animated tray icon** | Optional spinning cat or party parrot animation whose FPS scales with your real-time token velocity. Native `NSStatusItem` frame swaps keep the animation smooth in the macOS menu bar. |
@@ -161,7 +161,7 @@ Pick between two styles in Settings: the spinning cat or a party parrot. During 
 | **Launch at login** | macOS `SMAppService` — opt-in via Settings, and the toggle reconciles itself with System Settings → Login Items. |
 | **Live session** | 10-minute tokens/min breakdown by client, with an optional split by agent and model. |
 | **Streaks & summaries** | Longest / current streak, total tokens, total cost, daily average, best day. |
-| **No telemetry** | Usage history stays local. Network calls are limited to signed update checks, Antigravity quota checks through the local language server or CLI and direct Codex/Claude/Grok/Cursor quota lookups when credentialed, and opt-in Cursor usage (history backfill plus live polling). |
+| **No telemetry** | Usage history stays local. Network calls are limited to signed update checks, opt-in Antigravity quota checks (`agy usage`, which contacts Google), direct Codex/Claude/Grok/Cursor quota lookups when credentialed, and opt-in Cursor usage (history backfill plus live polling). |
 
 ---
 
@@ -266,11 +266,11 @@ Tokcat tracks **Claude Code, OpenAI Codex CLI, OpenCode, Google Gemini CLI, GitH
 
 Tokcat combines Antigravity IDE and CLI usage in one tab. It reads local SQLite databases in `~/.gemini/antigravity/conversations/` and `~/.gemini/antigravity-cli/conversations/` for both history and live tokens/min. When `GEMINI_CLI_HOME` is set, the CLI directory is relative to that folder instead of `~/.gemini`. Tokcat checks the database and its write-ahead log for changes. No Tokscale installation or sync is required.
 
-Antigravity quota is separate from local usage. If the local language server is unavailable, sign in to `agy` and check that `/usage` works, then choose Refresh Now. In Settings, select plan usage, Antigravity, and a model group and time window to track. Costs are estimates based on API prices, independent of the subscription limits.
+Antigravity quota is separate from that local history and is off by default. Turn it on in Settings → Antigravity limits. Tokcat then runs `agy usage --json` (Antigravity CLI 1.5.22 or newer) only while Agent Limits is open or you choose Refresh Now, and it waits at least 5 minutes between checks. It does not poll in the background and it does not start a browser login. `agy` contacts Google, and Google has suspended accounts for some third-party tools that check Antigravity usage. If `agy` is missing, older than 1.5.22, or not signed in, the limits card says so instead of trying another command. In Settings, select plan usage, Antigravity, and a model group and time window to track. Costs are estimates based on API prices, independent of the subscription limits.
 
 ### Does Tokcat send my data anywhere?
 
-Tokcat does not send usage history to Tokcat servers and has no telemetry, analytics, cloud sync, or Tokcat account. It does make network requests for three explicit product functions: Sparkle update checks against `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml`; Antigravity quota checks through the local language server or CLI and direct Codex/Claude/Grok/Cursor quota lookups against those vendors when local credentials are available; and, when Settings → Cursor usage is on, Cursor history backfill plus live aggregated-usage polls. Token-usage history for every other client is read locally from session logs.
+Tokcat does not send usage history to Tokcat servers and has no telemetry, analytics, cloud sync, or Tokcat account. It does make network requests for three explicit product functions: Sparkle update checks against `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml`; direct Codex/Claude/Grok/Cursor quota lookups against those vendors when local credentials are available; and, when their Settings switches are on, opt-in Antigravity quota checks (`agy usage`, which contacts Google) and Cursor history backfill plus live aggregated-usage polls. Antigravity token history, like every other client's, is read locally from session logs. The Antigravity quota check is not part of the 30-minute refresh.
 
 ### How is Tokcat different from CLI token-usage tools?
 

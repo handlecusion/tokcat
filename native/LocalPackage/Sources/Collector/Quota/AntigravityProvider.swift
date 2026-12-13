@@ -1,22 +1,49 @@
 import DataSource
 import Foundation
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
 
+// Antigravity account limits. Local token history is a separate, read-only
+// SQLite scan and does not come through here.
+//
+// Quota reads follow the official scripting command, `agy usage --json`,
+// which ships in the CLI at 1.5.22. That command contacts Google. There is
+// no `-p /usage` fallback and no local language-server call: both were
+// alternate ways to pull the same account quota, and Google has suspended
+// accounts over third-party tools that run the CLI to read usage. An older
+// binary that rejects `usage`, or a binary older than 1.5.22, stops here.
 public enum AntigravityQuotaProvider {
+    /// Whole probe, version check included. One in-flight read is killed
+    /// here rather than left attached to a signed-in account.
+    static let probeTimeout: TimeInterval = 30
     private static let responseLimit = 1024 * 1024
-    private static let loopbackTimeout: TimeInterval = 5
+    /// First release that documents `agy usage`.
+    static let minimumUsageVersion = CLIVersion(major: 1, minor: 5, patch: 22, isPrerelease: false)
 
-    enum Source: String {
-        case cli
-        case languageServer = "language-server"
+    static let updateMessage = "Update Antigravity to 1.5.22 or newer to see limits."
+    static let signInMessage = "Sign in with Google to see Antigravity limits."
+    static let missingCLIMessage = "Install the Antigravity CLI to see limits."
+    static let failedMessage = "Could not read Antigravity limits."
+
+    struct CLIVersion: Equatable {
+        var major: Int
+        var minor: Int
+        var patch: Int
+        var isPrerelease: Bool
+
+        /// `agy usage` exists from 1.5.22. A prerelease of that version
+        /// (1.5.22-rc.1) is older than the release that added the subcommand.
+        var supportsUsageCommand: Bool {
+            let floor = AntigravityQuotaProvider.minimumUsageVersion
+            if major != floor.major { return major > floor.major }
+            if minor != floor.minor { return minor > floor.minor }
+            if patch != floor.patch { return patch > floor.patch }
+            return !isPrerelease
+        }
     }
 
     public static var isConfigured: Bool {
-        let environment = ProcessInfo.processInfo.environment
-        return loopbackRequest(environment: environment) != nil
-            || cliExecutable(environment: environment, home: FileManager.default.homeDirectoryForCurrentUser) != nil
+        cliExecutable(
+            environment: ProcessInfo.processInfo.environment,
+            home: FileManager.default.homeDirectoryForCurrentUser) != nil
     }
 
     public static func fetch() async -> AgentUsageSnapshot {
@@ -26,24 +53,14 @@ public enum AntigravityQuotaProvider {
     }
 
     static func fetch(environment: [String: String], home: URL) async -> AgentUsageSnapshot {
-        let executable = cliExecutable(environment: environment, home: home)
-        if let request = loopbackRequest(environment: environment) {
-            do {
-                let data = try await loopbackQuota(request)
-                return try snapshot(from: data, source: .languageServer, now: Date())
-            } catch {
-                if executable == nil { return failure(error, source: .languageServer) }
-            }
-        }
-
-        guard let executable else {
-            return failure(QuotaError("Install the Antigravity CLI to read your quota."), source: .cli)
+        guard let executable = cliExecutable(environment: environment, home: home) else {
+            return failure(QuotaError(missingCLIMessage))
         }
         do {
             let data = try await cliQuota(executable, home: home)
-            return try snapshot(from: data, source: .cli, now: Date())
+            return try snapshot(from: data, now: Date())
         } catch {
-            return failure(error, source: .cli)
+            return failure(error)
         }
     }
 
@@ -70,108 +87,129 @@ public enum AntigravityQuotaProvider {
         return nil
     }
 
+    /// `agy --version`, then `agy usage --json` only when that version is
+    /// new enough or could not be parsed. A rejected subcommand is the
+    /// signal for an unversioned old binary. Nothing else is spawned.
     private static func cliQuota(_ executable: String, home: URL) async throws -> Data {
+        let deadline = Date().addingTimeInterval(probeTimeout)
+        let version = try await run(executable, ["--version"], deadline: deadline, home: home)
+        if let parsed = parseCLIVersion(version.text), !parsed.supportsUsageCommand {
+            throw QuotaError(updateMessage)
+        }
+        let usage = try await run(executable, ["usage", "--json"], deadline: deadline, home: home)
+        if isUsageSubcommandRejected(usage.text) {
+            throw QuotaError(updateMessage)
+        }
+        if isSignInPrompt(usage.text) {
+            throw QuotaError(signInMessage)
+        }
+        guard usage.ok else {
+            throw QuotaError(failedMessage)
+        }
+        return usage.stdout
+    }
+
+    private struct CLIResult {
+        var stdout: Data
+        var stderr: Data
+        var ok: Bool
+
+        var text: String {
+            let out = String(decoding: stdout, as: UTF8.self)
+            let err = String(decoding: stderr, as: UTF8.self)
+            return out + "\n" + err
+        }
+    }
+
+    private static func run(
+        _ executable: String, _ arguments: [String], deadline: Date, home: URL
+    ) async throws -> CLIResult {
+        let remaining = deadline.timeIntervalSinceNow
+        guard remaining > 0 else {
+            throw QuotaError("Antigravity quota command timed out.")
+        }
         let result = await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
-                continuation.resume(returning: outputWithTimeout(
-                    executable, ["-p", "/usage", "--output-format", "json", "--log-file", "/dev/null"],
-                    timeout: 10, maximumOutputBytes: responseLimit, currentDirectory: home))
+                continuation.resume(returning: capturedOutputWithTimeout(
+                    executable, arguments,
+                    timeout: remaining,
+                    maximumOutputBytes: responseLimit,
+                    currentDirectory: home))
             }
         }
         switch result {
-        case .success(.ok(let data)):
-            return data
+        case .success(.ok(let output)):
+            return CLIResult(stdout: output.stdout, stderr: output.stderr, ok: true)
+        case .success(.failed(let stdout, let stderr)):
+            return CLIResult(stdout: stdout, stderr: stderr, ok: false)
         case .success(.timedOut):
             throw QuotaError("Antigravity quota command timed out.")
-        case .success(.failed):
-            throw QuotaError("Antigravity quota command failed. Open agy and check your sign-in.")
         case .failure(let error):
-            throw QuotaError("Antigravity quota command failed. \(error)")
+            throw QuotaError("Antigravity quota command failed. \(error.message)")
         }
     }
 
-    static func loopbackRequest(environment: [String: String]) -> URLRequest? {
-        let address = environment["ANTIGRAVITY_LS_ADDRESS"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let explicitPort = environment["ANTIGRAVITY_LS_PORT"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let base = address.flatMap(loopbackAddress)
-            ?? explicitPort.flatMap { loopbackAddress("127.0.0.1:\($0)") }
-        guard var base else { return nil }
-        base.path = "/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
-        guard let url = base.url else { return nil }
-
-        var request = URLRequest(url: url, timeoutInterval: loopbackTimeout)
-        request.httpMethod = "POST"
-        request.httpBody = Data("{}".utf8)
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("1", forHTTPHeaderField: "Connect-Protocol-Version")
-        if let token = environment["ANTIGRAVITY_CSRF_TOKEN"]?
-            .trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty,
-           token.utf8.allSatisfy({ (0x21...0x7e).contains($0) }) {
-            request.setValue(token, forHTTPHeaderField: "X-Codeium-Csrf-Token")
+    /// First semver in `agy --version` output. The CLI prints the number
+    /// alone (`1.5.22`); a `v` or `agy_acp_server_` prefix is accepted too.
+    static func parseCLIVersion(_ output: String) -> CLIVersion? {
+        for lineSub in output.split(whereSeparator: \.isNewline) {
+            let line = lineSub.trimmingCharacters(in: .whitespaces)
+            if let version = parseCLIVersionLine(line) { return version }
         }
-        return request
+        return nil
     }
 
-    private static func loopbackAddress(_ address: String) -> URLComponents? {
-        let value = address.contains("://") ? address : "http://\(address)"
-        guard var components = URLComponents(string: value),
-              let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
-              let host = components.host?.lowercased(),
-              let port = components.port, (1...65_535).contains(port),
-              components.user == nil, components.password == nil,
-              components.query == nil, components.fragment == nil,
-              components.path.isEmpty || components.path == "/" else { return nil }
-
-        components.scheme = scheme
-        switch host {
-        case "localhost", "127.0.0.1": components.host = "127.0.0.1"
-        case "[::1]", "::1": components.host = "[::1]"
-        default: return nil
+    private static func parseCLIVersionLine(_ line: String) -> CLIVersion? {
+        var rest = line
+        let prefixes = ["agy_acp_server_", "v", "agy ", "antigravity "]
+        for prefix in prefixes where rest.hasPrefix(prefix) {
+            rest.removeFirst(prefix.count)
+            break
         }
-        return components
+        rest = rest.trimmingCharacters(in: .whitespaces)
+        guard let start = rest.firstIndex(where: \.isNumber) else { return nil }
+        // Only accept a version that occupies the line, so a sentence that
+        // merely mentions a version is not treated as `agy --version`.
+        if start != rest.startIndex { return nil }
+        let body = rest[start...]
+        let parts = body.split(separator: ".", maxSplits: 2, omittingEmptySubsequences: false)
+        guard parts.count == 3,
+              let major = Int(parts[0]),
+              let minor = Int(parts[1])
+        else { return nil }
+        let patchPart = parts[2]
+        let patchDigits = patchPart.prefix(while: \.isNumber)
+        guard !patchDigits.isEmpty, let patch = Int(patchDigits) else { return nil }
+        let suffix = patchPart.dropFirst(patchDigits.count)
+        let prerelease = suffix.first == "-"
+        if !suffix.isEmpty && !prerelease { return nil }
+        return CLIVersion(major: major, minor: minor, patch: patch, isPrerelease: prerelease)
     }
 
-    private static func loopbackQuota(_ request: URLRequest) async throws -> Data {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForResource = loopbackTimeout
-        configuration.connectionProxyDictionary = ["HTTPEnable": false, "HTTPSEnable": false]
-        configuration.httpShouldSetCookies = false
-        configuration.urlCredentialStorage = nil
-        let reply = try await withCheckedThrowingContinuation { continuation in
-            let delegate = AntigravityLoopbackReply(limit: responseLimit, continuation: continuation)
-            let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
-            session.dataTask(with: request).resume()
-        }
-        switch reply.status {
-        case 200..<300:
-            return reply.body
-        case 401, 403:
-            throw QuotaError("Antigravity language server denied access. Check ANTIGRAVITY_CSRF_TOKEN or sign in with agy.")
-        default:
-            throw QuotaError("Antigravity language server returned HTTP \(reply.status).")
-        }
+    private static func isUsageSubcommandRejected(_ text: String) -> Bool {
+        text.range(of: "unexpected argument \"usage\"", options: .caseInsensitive) != nil
+            || text.range(of: "unexpected argument 'usage'", options: .caseInsensitive) != nil
     }
 
-    static func snapshot(from data: Data, source: Source, now: Date) throws -> AgentUsageSnapshot {
+    /// A signed-out CLI prints this and exits. Do not answer it by spawning
+    /// a login flow or opening a browser.
+    private static func isSignInPrompt(_ text: String) -> Bool {
+        text.range(of: "please sign in", options: .caseInsensitive) != nil
+    }
+
+    static func snapshot(from data: Data, now: Date) throws -> AgentUsageSnapshot {
         guard let payload = JSONValue.parse(data) else {
             throw QuotaError("Antigravity quota returned invalid JSON.")
         }
-        let summary: JSONValue?
-        switch source {
-        case .cli:
-            guard payload["status"]?.asString == "SUCCESS",
-                  payload["command"]?["name"]?.asString == "usage" else {
-                throw QuotaError("Antigravity quota is unavailable. Open agy and check your sign-in.")
-            }
-            summary = payload["command"]?["data"]
-        case .languageServer:
-            summary = payload["response"]
+        guard payload["status"]?.asString == "SUCCESS",
+              payload["command"]?["name"]?.asString == "usage" else {
+            throw QuotaError(failedMessage)
         }
-        guard let summary, summary.asObject != nil else {
+        guard let summary = payload["command"]?["data"], summary.asObject != nil else {
             throw QuotaError("Antigravity quota response is missing its summary.")
         }
         guard let groups = summary["groups"]?.asArray, !groups.isEmpty else {
-            throw QuotaError("Antigravity returned no model quotas. Open agy and check your sign-in.")
+            throw QuotaError("Antigravity returned no model quotas.")
         }
 
         var labels: Set<String> = []
@@ -206,8 +244,8 @@ public enum AntigravityQuotaProvider {
                 let percent = min(1.0, max(0.0, remaining)) * 100.0
                 let reset = (bucket["resetTime"]?.asString ?? bucket["reset_time"]?.asString)
                     .flatMap(QuotaDates.parse)
-                    // Antigravity can return a zero timestamp for a reset.
-                    // Do not describe that placeholder as "Resets now".
+                    // An untouched bucket reports the Unix epoch. That is not
+                    // a reset time, and it must not read as "Resets now".
                     .flatMap { $0.timeIntervalSince1970 == 0 ? nil : $0 }
                 windows.append(UsageWindow(
                     label: label, usedPercent: 100.0 - percent, remainingPercent: percent,
@@ -219,59 +257,13 @@ public enum AntigravityQuotaProvider {
             throw QuotaError("Antigravity returned no usable quota windows.")
         }
         return AgentUsageSnapshot(
-            clientId: "antigravity", source: source.rawValue,
+            clientId: "antigravity", source: "cli",
             updatedAt: QuotaDates.rfc3339Millis(now), windows: windows)
     }
 
-    private static func failure(_ error: any Error, source: Source) -> AgentUsageSnapshot {
+    private static func failure(_ error: any Error) -> AgentUsageSnapshot {
         AgentUsageSnapshot(
-            clientId: "antigravity", source: source.rawValue,
+            clientId: "antigravity", source: "cli",
             updatedAt: QuotaDates.rfc3339Millis(Date()), error: "\(error)")
-    }
-}
-
-// URLSession serializes callbacks on its delegate queue. Keep the local reply
-// bounded and decline redirects so the session header stays on loopback.
-private final class AntigravityLoopbackReply: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    typealias Response = (status: Int, body: Data)
-
-    private let limit: Int
-    private let continuation: CheckedContinuation<Response, any Error>
-    private var body = Data()
-    private var tooLarge = false
-
-    init(limit: Int, continuation: CheckedContinuation<Response, any Error>) {
-        self.limit = limit
-        self.continuation = continuation
-    }
-
-    func urlSession(
-        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-        completionHandler(nil)
-    }
-
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        guard !tooLarge else { return }
-        if data.count > limit - body.count {
-            tooLarge = true
-            dataTask.cancel()
-        } else {
-            body.append(data)
-        }
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-        defer { session.finishTasksAndInvalidate() }
-        if tooLarge {
-            continuation.resume(throwing: QuotaError("Antigravity language server response is too large."))
-        } else if let error = error as? URLError, error.code == .timedOut {
-            continuation.resume(throwing: QuotaError("Antigravity language server timed out."))
-        } else if error == nil, let response = task.response as? HTTPURLResponse {
-            continuation.resume(returning: (response.statusCode, body))
-        } else {
-            continuation.resume(throwing: QuotaError("Antigravity language server is unavailable."))
-        }
     }
 }

@@ -107,6 +107,96 @@ func outputWithTimeout(
     return .success(status == 0 ? .ok(data) : .failed)
 }
 
+/// stdout and stderr from one run. stderr is kept so a caller can tell
+/// "please sign in" from "unexpected argument" without starting anything else.
+struct CapturedProcessOutput: Equatable {
+    var stdout: Data
+    var stderr: Data
+}
+
+/// Same deadline rules as `outputWithTimeout`, but stderr is captured instead
+/// of discarded. A non-zero exit still returns the pipes so the caller can
+/// classify the failure.
+enum CapturedSubprocessOutcome {
+    case ok(CapturedProcessOutput)
+    case failed(stdout: Data, stderr: Data)
+    case timedOut
+}
+
+func capturedOutputWithTimeout(
+    _ executable: String,
+    _ arguments: [String],
+    timeout: TimeInterval,
+    maximumOutputBytes: Int? = nil,
+    currentDirectory: URL? = nil
+) -> Result<CapturedSubprocessOutcome, QuotaError> {
+    let deadline = DispatchTime.now() + timeout
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: executable)
+    process.arguments = arguments
+    process.currentDirectoryURL = currentDirectory
+    // A closed stdin so the CLI cannot sit on an interactive prompt.
+    process.standardInput = FileHandle.nullDevice
+    let stdout = Pipe()
+    let stderr = Pipe()
+    process.standardOutput = stdout
+    process.standardError = stderr
+    do {
+        try process.run()
+    } catch {
+        return .failure(QuotaError("\(error.localizedDescription)"))
+    }
+
+    // Both pipes have to be drained. A full unread stderr buffer stalls the
+    // child the same way an unread stdout buffer does.
+    let stdoutBuffer = OutputBuffer()
+    let stderrBuffer = OutputBuffer()
+    let stdoutDone = DispatchSemaphore(value: 0)
+    let stderrDone = DispatchSemaphore(value: 0)
+    let stdoutHandle = UncheckedSendable(value: stdout.fileHandleForReading)
+    let stderrHandle = UncheckedSendable(value: stderr.fileHandleForReading)
+    Thread.detachNewThread {
+        let data = readSubprocessOutput(stdoutHandle.value, maximumBytes: maximumOutputBytes)
+        stdoutBuffer.store(data)
+        stdoutDone.signal()
+    }
+    Thread.detachNewThread {
+        // Keep the first slice for the error text and keep reading so a
+        // chatty CLI cannot fill the pipe and block past the deadline.
+        let data = readAndDrain(stderrHandle.value, maximumStoredBytes: 16 * 1024)
+        stderrBuffer.store(data)
+        stderrDone.signal()
+    }
+
+    // stdout is capped, so a huge body makes that reader return before the
+    // child exits. Decide that case before waiting on stderr: the unread
+    // tail can fill the pipe and stall the child, which would otherwise
+    // look like a timeout.
+    if stdoutDone.wait(timeout: deadline) == .timedOut {
+        killSubprocess(process)
+        return .success(.timedOut)
+    }
+    let stdoutData = stdoutBuffer.take()
+    if let maximumOutputBytes, stdoutData.count > maximumOutputBytes {
+        killSubprocess(process)
+        _ = stderrDone.wait(timeout: deadline)
+        return .failure(QuotaError("Command output is too large."))
+    }
+    if stderrDone.wait(timeout: deadline) == .timedOut {
+        killSubprocess(process)
+        return .success(.timedOut)
+    }
+    let stderrData = stderrBuffer.take()
+    guard let status = waitUntil(process, deadline: deadline) else {
+        killSubprocess(process)
+        return .success(.timedOut)
+    }
+    if status == 0 {
+        return .success(.ok(CapturedProcessOutput(stdout: stdoutData, stderr: stderrData)))
+    }
+    return .success(.failed(stdout: stdoutData, stderr: stderrData))
+}
+
 private func readSubprocessOutput(_ handle: FileHandle, maximumBytes: Int?) -> Data {
     guard let maximumBytes else { return (try? handle.readToEnd()) ?? Data() }
     var data = Data()
@@ -116,6 +206,18 @@ private func readSubprocessOutput(_ handle: FileHandle, maximumBytes: Int?) -> D
         data.append(chunk)
     }
     return data
+}
+
+/// Read until EOF, retaining only the first `maximumStoredBytes`.
+private func readAndDrain(_ handle: FileHandle, maximumStoredBytes: Int) -> Data {
+    var stored = Data()
+    while true {
+        guard let chunk = try? handle.read(upToCount: 64 * 1024), !chunk.isEmpty else { break }
+        if stored.count < maximumStoredBytes {
+            stored.append(contentsOf: chunk.prefix(maximumStoredBytes - stored.count))
+        }
+    }
+    return stored
 }
 
 /// Poll for exit until `deadline`. `nil` means still running.

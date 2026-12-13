@@ -8,6 +8,11 @@ import Foundation
 // broken ones surface an error snapshot. The first four preserve their
 // legacy order, with native-only providers appended.
 //
+// Antigravity is not in this fan-out. `agy usage` contacts Google, and
+// Google has suspended accounts for third-party tools that poll it. That
+// read is opt-in and runs from QuotaStore only when the limits view is
+// shown or the user chooses Refresh Now.
+//
 // The providers run concurrently. Each snapshot is independent and the
 // order is reassembled below.
 public enum AgentQuota {
@@ -22,10 +27,8 @@ public enum AgentQuota {
             ? GrokQuotaProvider.fetch() : nil
         async let cursor: AgentUsageSnapshot? = CursorQuotaProvider.isConfigured
             ? CursorQuotaProvider.fetch() : nil
-        async let antigravity: AgentUsageSnapshot? = AntigravityQuotaProvider.isConfigured
-            ? AntigravityQuotaProvider.fetch() : nil
 
-        let agents = await [codex, claude, grok, cursor, antigravity].compactMap { $0 }
+        let agents = await [codex, claude, grok, cursor].compactMap { $0 }
         return AgentUsagePayload(generatedAt: generatedAt, agents: agents)
     }
 }

@@ -107,6 +107,7 @@ public final class DashboardStore: ObservableObject {
             if oldValue.hiddenAgents != settings.hiddenAgents
                 || oldValue.agentScopes != settings.agentScopes
                 || oldValue.cursorUsage != settings.cursorUsage
+                || oldValue.antigravityQuota != settings.antigravityQuota
                 || oldValue.planProvider != settings.planProvider {
                 // Agents hidden from usage are filtered out of
                 // presentClients before the stats and the bar series are
@@ -210,6 +211,9 @@ public final class DashboardStore: ObservableObject {
         payload.agents.removeAll { isAgentHiddenFromLimits($0.clientId) }
         if !settings.cursorUsage {
             payload.agents.removeAll { $0.clientId == "cursor" }
+        }
+        if !settings.antigravityQuota {
+            payload.agents.removeAll { $0.clientId == "antigravity" }
         }
         return payload
     }
@@ -402,6 +406,7 @@ public final class DashboardStore: ObservableObject {
         let pinned = s.planProvider.rawValue
         if s.hiddenAgents.contains(pinned) { return true }
         if pinned == "cursor" && !s.cursorUsage { return true }
+        if pinned == "antigravity" && !s.antigravityQuota { return true }
         let stored = s.agentScopes[pinned] ?? .default
         if fullPayload == nil {
             // Inventory is not here yet. A stored `usage_only` may become
@@ -423,6 +428,7 @@ public final class DashboardStore: ObservableObject {
         let pinned = s.planProvider.rawValue
         if s.hiddenAgents.contains(pinned) { return true }
         if pinned == "cursor" && !s.cursorUsage { return true }
+        if pinned == "antigravity" && !s.antigravityQuota { return true }
         return false
     }
 
@@ -774,6 +780,7 @@ public final class DashboardStore: ObservableObject {
         var animationStyle: String?
         var detailedTrace: Bool?
         var cursorUsage: Bool?
+        var antigravityQuota: Bool?
         var planProvider: String?
         var planWindow: String?
         var planDisplayMode: String?
@@ -799,6 +806,7 @@ public final class DashboardStore: ObservableObject {
         }
         s.detailedTrace = blob.detailedTrace ?? s.detailedTrace
         s.cursorUsage = blob.cursorUsage ?? s.cursorUsage
+        s.antigravityQuota = blob.antigravityQuota ?? s.antigravityQuota
         if let raw = blob.planProvider, let p = PlanProvider(rawValue: raw) {
             s.planProvider = p
         }
@@ -843,6 +851,7 @@ public final class DashboardStore: ObservableObject {
             animationStyle: settings.animationStyle.rawValue,
             detailedTrace: settings.detailedTrace,
             cursorUsage: settings.cursorUsage,
+            antigravityQuota: settings.antigravityQuota,
             planProvider: settings.planProvider.rawValue,
             planWindow: settings.planWindow,
             planDisplayMode: settings.planDisplayMode.rawValue,

@@ -91,6 +91,11 @@ public struct AppSettings: Sendable, Equatable {
     public var animationStyle: AnimationStyle
     public var detailedTrace: Bool
     public var cursorUsage: Bool
+    /// Antigravity account limits via `agy usage`. Off by default: the
+    /// command contacts Google, and Google has suspended accounts for some
+    /// third-party tools that run it. Local SQLite token history is not
+    /// gated by this flag.
+    public var antigravityQuota: Bool
     public var planProvider: PlanProvider
     public var planWindow: String
     public var planDisplayMode: PlanDisplayMode
@@ -108,6 +113,7 @@ public struct AppSettings: Sendable, Equatable {
     public init(trayMode: TrayMode = .todayTokens, autostart: Bool = false,
                 animateTray: Bool = true, animationStyle: AnimationStyle = .cat,
                 detailedTrace: Bool = false, cursorUsage: Bool = false,
+                antigravityQuota: Bool = false,
                 planProvider: PlanProvider = .auto, planWindow: String = "Session",
                 planDisplayMode: PlanDisplayMode = .used,
                 hiddenAgents: [String] = [],
@@ -118,6 +124,7 @@ public struct AppSettings: Sendable, Equatable {
         self.animationStyle = animationStyle
         self.detailedTrace = detailedTrace
         self.cursorUsage = cursorUsage
+        self.antigravityQuota = antigravityQuota
         self.planProvider = planProvider
         self.planWindow = planWindow
         self.planDisplayMode = planDisplayMode

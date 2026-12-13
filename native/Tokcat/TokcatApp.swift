@@ -162,6 +162,14 @@ final class AppMain {
                     .removeDuplicates()
                     .sink { enabled in liveTrace.setCursorLiveEnabled(enabled) }
                     .store(in: &Self.cancellables)
+                // Antigravity quota is opt-in and is not part of quota.start()'s
+                // 30-minute loop. This only records the flag; the popover and
+                // Refresh Now are what actually run `agy`.
+                store.$settings
+                    .map(\.antigravityQuota)
+                    .removeDuplicates()
+                    .sink { enabled in quota.setAntigravityQuotaEnabled(enabled) }
+                    .store(in: &Self.cancellables)
 
                 store.start()
                 liveTrace.start()
