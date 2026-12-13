@@ -4,19 +4,32 @@ import SQLite3
 // Minimal SQLite C-API wrapper mirroring the rusqlite usage in
 // usage_graph.rs: read-only + no-mutex open, prepare, step, and the strict
 // per-column type conversions rusqlite's FromSql applies (an INTEGER column
-// value is required for i64/i32, INTEGER-or-REAL for f64, TEXT for String;
+// value is required for i64/i32, INTEGER-or-REAL for f64, TEXT for String, BLOB for Data;
 // anything else fails the row, which the Rust code then skips via
 // `rows.flatten()`).
 
 final class SQLiteDatabase {
     private(set) var handle: OpaquePointer?
+    var lastErrorCode: Int32 { sqlite3_errcode(handle) }
+
+    static let schemaError = SQLITE_ERROR
 
     /// `Connection::open_with_flags(path, READ_ONLY | NO_MUTEX)`.
     /// Fails soft (nil) on any error, like the parsers' early returns.
-    init?(readOnlyAtPath path: String) {
+    convenience init?(readOnlyAtPath path: String) {
+        self.init(filename: path, flags: SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX)
+    }
+
+    /// Only for a checkpointed main file whose version the caller validates
+    /// before and after reading. Immutable skips SQLite's locks and WAL lookup.
+    convenience init?(immutableAtPath path: String) {
+        let uri = URL(fileURLWithPath: path).absoluteString + "?immutable=1"
+        self.init(filename: uri, flags: SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX | SQLITE_OPEN_URI)
+    }
+
+    private init?(filename: String, flags: Int32) {
         var db: OpaquePointer?
-        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX
-        guard sqlite3_open_v2(path, &db, flags, nil) == SQLITE_OK else {
+        guard sqlite3_open_v2(filename, &db, flags, nil) == SQLITE_OK else {
             sqlite3_close_v2(db)
             return nil
         }
@@ -40,6 +53,7 @@ final class SQLiteDatabase {
 
 final class SQLiteStatement {
     let stmt: OpaquePointer
+    private(set) var reachedEnd = false
 
     init(_ stmt: OpaquePointer) {
         self.stmt = stmt
@@ -52,7 +66,9 @@ final class SQLiteStatement {
     /// True while a row is available; any error ends iteration, matching the
     /// Rust `rows.flatten()` loops which stop at the first step error.
     func step() -> Bool {
-        sqlite3_step(stmt) == SQLITE_ROW
+        let result = sqlite3_step(stmt)
+        reachedEnd = result == SQLITE_DONE
+        return result == SQLITE_ROW
     }
 
     /// rusqlite `row.get::<_, i64>`: INTEGER storage class only.
@@ -82,6 +98,81 @@ final class SQLiteStatement {
             let cString = sqlite3_column_text(stmt, index)
         else { return nil }
         return String(cString: cString)
+    }
+
+    /// BLOB storage class only. Copy SQLite's buffer before stepping again.
+    func blob(_ index: Int32) -> Data? {
+        guard sqlite3_column_type(stmt, index) == SQLITE_BLOB else { return nil }
+        let bytes = sqlite3_column_blob(stmt, index)
+        let count = Int(sqlite3_column_bytes(stmt, index))
+        guard count > 0 else { return Data() }
+        guard let bytes else { return nil }
+        return Data(bytes: bytes, count: count)
+    }
+}
+
+/// The on-disk inputs that can change the contents of a read-only snapshot.
+/// The shared-memory sidecar is a WAL index and can change on read alone.
+struct SQLiteFileVersion: Equatable {
+    struct Identity: Equatable {
+        var device: dev_t
+        var inode: ino_t
+    }
+
+    private struct File: Equatable {
+        var identity: Identity
+        var size: off_t
+        var modifiedSeconds: Int
+        var modifiedNanoseconds: Int
+        var changedSeconds: Int
+        var changedNanoseconds: Int
+
+        init(_ info: stat) {
+            identity = Identity(device: info.st_dev, inode: info.st_ino)
+            size = info.st_size
+            modifiedSeconds = info.st_mtimespec.tv_sec
+            modifiedNanoseconds = info.st_mtimespec.tv_nsec
+            changedSeconds = info.st_ctimespec.tv_sec
+            changedNanoseconds = info.st_ctimespec.tv_nsec
+        }
+    }
+
+    private let main: File
+    private let wal: File?
+
+    var identity: Identity { main.identity }
+
+    /// Apple's SQLite cannot always read a closed WAL database without its
+    /// sidecars. Never ignore a WAL or recovery journal that may contain data.
+    static func checkpointedWAL(atPath path: String) -> SQLiteFileVersion? {
+        guard let version = SQLiteFileVersion(path: path) else { return nil }
+        for suffix in ["-wal", "-shm", "-journal"] {
+            var info = stat()
+            guard lstat(path + suffix, &info) != 0, errno == ENOENT else { return nil }
+        }
+        guard let file = try? FileHandle(forReadingFrom: URL(fileURLWithPath: path)) else {
+            return nil
+        }
+        defer { try? file.close() }
+        guard let header = try? file.read(upToCount: 20), header.count == 20,
+            header.prefix(16) == Data("SQLite format 3\0".utf8),
+            header[18] == 2, header[19] == 2
+        else { return nil }
+        return version
+    }
+
+    init?(path: String) {
+        var info = stat()
+        guard stat(path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else { return nil }
+        main = File(info)
+
+        if stat(path + "-wal", &info) == 0 {
+            guard (info.st_mode & S_IFMT) == S_IFREG else { return nil }
+            wal = File(info)
+        } else {
+            guard errno == ENOENT else { return nil }
+            wal = nil
+        }
     }
 }
 

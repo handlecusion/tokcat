@@ -373,19 +373,9 @@ struct TooltipSegmentRows: View {
 enum TooltipMetrics {
     static let width: CGFloat = 190
     static let padding: CGFloat = 8
-    /// Gap between the label, tokens and cost columns.
-    ///
-    /// Pinned by the widest `shortName` `ClientRegistry` can draw ("OpenCode",
-    /// 52.13 pt, so a 63.25 pt label cell) standing beside the widest token
-    /// column the screenshot produces. At 6 pt the cell's share is 62.83 pt and
-    /// that name loses its tail to the ellipsis; at 5 pt it is 64.83 pt and the
-    /// name renders whole. 5 pt is also what `dotLabelSpacing` already uses, so
-    /// a right-aligned number column is no closer to its neighbour than the dot
-    /// is to the name. Moving this re-budgets
-    /// `TooltipColumnLayoutTests.columnsFitTheTooltipAtTodaysWidth` and is
-    /// measured on the bitmap by
-    /// `TooltipRenderMeasurementTests.widestClientNameRendersUntruncated`.
-    static let columnSpacing: CGFloat = 5
+    /// The two gaps leave enough room for Antigravity beside ordinary token
+    /// and cost totals at the fixed tooltip width.
+    static let columnSpacing: CGFloat = 4
     static let dotSize: CGFloat = 6
     static let dotLabelSpacing: CGFloat = 5
     static let segmentFontSize: CGFloat = 10

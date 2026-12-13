@@ -58,6 +58,7 @@ public enum ClientRegistry {
         "crush": ("Crush", "#ec4899", nil),
         "synthetic": ("Synthetic", "#64748b", .full),
         "aside": ("Aside", "#14b8a6", nil),
+        "antigravity": ("Antigravity", "#4285f4", .mono),
     ]
 
     /// Every client id the registry knows, in a stable order. The tooltip
