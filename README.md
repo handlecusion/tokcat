@@ -1,7 +1,7 @@
 <h1 align="center">Tokcat</h1>
 
 <p align="center">
-  <strong>AI token usage monitor for the macOS menu bar.</strong>
+  <strong>Like RunCat for AI tokens.</strong>
 </p>
 
 <p align="center">
@@ -20,13 +20,15 @@
 
 <br>
 
-You spent **$2,513.67** on AI coding tools in the last four months. You don't know that, because you can't see it.
-
-**Tokcat** is an **AI token usage monitor for the macOS menu bar** — a local-first **Claude Code usage**, **Codex usage**, **Cursor usage**, and **LLM cost tracker** for AI coding agent usage. It is a **native Swift app** (SwiftUI + AppKit, SceneKit for the 3D graph) with no web view and no bundled runtime: Tokcat sits in the macOS menu bar — no Dock icon, no telemetry, no Tokcat account — and surfaces **13 AI coding clients** (Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity) in an Overview dashboard plus per-client tabs. The menu-bar title can show today's tokens, today's cost, totals, live tokens/min, plan usage percent, or icon-only mode; clicking opens a frosted-glass popover with 2D stacked token bars, an interactive 3D contribution graph, OAuth agent-limit cards, Live session throughput, streak summaries, theme selection, and settings. Tokcat rebuilds local usage data in-process every **30 minutes**, checks for **Sparkle**-signed updates on launch and hourly, and ships as one **universal DMG** for **Apple Silicon and Intel Macs, macOS 13+**. Install: `brew install --cask handlecusion/tokcat/tokcat`.
+**Tokcat** is a free, open-source **AI token usage monitor for the macOS menu bar**. RunCat’s cat runs faster as CPU usage rises. Tokcat’s cat spins faster as Claude Code, Codex CLI and other AI tools use more tokens per minute. Click the cat to see which tool is busy, how many tokens it used and what that usage may cost.
 
 <p align="center">
   <img src="docs/screenshots/menubar-cat2.gif" alt="Cat spinning next to today's cost in the menu bar" width="240" />
 </p>
+
+[Compare Tokcat with RunCat and RunCat Neo](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/) · [Quick start](#quick-start)
+
+Tokcat runs independently on **macOS 13+** (Apple Silicon and Intel). It reads local usage logs from Claude Code, Codex CLI and other tools. You can also turn on Cursor usage in Settings to fetch it from cursor.com. The native Swift app tracks 13 clients, with per-client charts, estimated costs and plan limits for supported providers. No Tokcat account or telemetry.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-3d.png" alt="Tokcat 3D contribution graph" width="640" />
@@ -56,7 +58,7 @@ The in-app updater (Sparkle 2) checks for new releases on launch and hourly afte
 
 ## Find Tokcat by use case
 
-Tokcat is built for the category searches people actually type when AI coding bills get fuzzy:
+Use the menu bar to follow a live session or click the cat to review past usage.
 
 - **AI token usage monitor** for the **macOS menu bar**
 - **Claude Code usage** tracker for local session logs
@@ -85,7 +87,7 @@ Tokcat is built for the category searches people actually type when AI coding bi
 
 Tokcat reads local usage logs in-process from its Swift collector layer. On demand from the tray menu, and on a 30-minute background refresh for the popover chart, it scans supported client stores, deduplicates streaming retries, normalizes token fields, estimates cost from a bundled model-price table when the source log does not include cost, and caches the graph payload in memory and on disk.
 
-For live activity, a JSONL tailer tracks recent growth in supported session logs and turns it into a 10-minute tokens/min signal. Cursor has no local billed-token ledger, so the same Live session card can also include Cursor when Settings → Cursor usage is on: Tokcat polls Cursor's aggregated usage endpoint on an adaptive interval (15–120s, 300s after repeated 429s, paused when Cursor IDE and Cursor CLI are both quit) and diffs the totals. The same signal can drive the menu-bar title, the Live session card, and the adaptive tray animation.
+For live activity, Tokcat tracks new tokens in supported session logs. Cursor has no local billed-token ledger, so the same Live session card can also include Cursor when Settings → Cursor usage is on: Tokcat polls Cursor's aggregated usage endpoint on an adaptive interval (15–120s, 300s after repeated 429s, paused when Cursor IDE and Cursor CLI are both quit) and diffs the totals. The cat reacts to the last 60 seconds of usage. The tokens/min title and Live session card use a 10-minute window.
 
 <p align="center">
   <img src="docs/screenshots/live-session-aside.png" alt="Live session card: per-client tokens/min over the last 10 minutes" width="640" />
@@ -131,9 +133,9 @@ A native System Settings-styled panel for the menu-bar title, plan source, Curso
   <img src="docs/screenshots/settings-agents.png" alt="Settings › Agents: per-agent usage and limits visibility" width="400" />
 </p>
 
-### A cat that eats tokens and spins
+### How fast does the cat spin?
 
-The mascot isn't decoration — it's the gauge. Tokcat's menubar cat eats whatever tokens your AI tools chew through and spins faster as it digests more. The hungrier your editor, the louder the cat. When you're idle, it dozes. When Claude Code is hammering through a refactor, it whirls. A glance at the menu bar and you know how fast your tokens are burning, without opening anything.
+The cat turns slowly between tasks. Once your tools use more than 50,000 tokens in a minute, it speeds up, reaching its top speed at one million tokens per minute. A short burst can make the cat spin faster before the 10-minute average in the menu bar changes much.
 
 Pick between two styles in Settings: the spinning cat or a party parrot. During a manual refresh, the tray icon hops while Tokcat rebuilds the graph.
 
@@ -252,6 +254,10 @@ Tokcat 0.2.0 and later require macOS 13 (Ventura). On macOS 11 or 12, stay on `v
 
 ## FAQ
 
+### Is there a RunCat for AI tokens?
+
+Tokcat is an independent macOS app that turns the last minute of AI token usage into a spinning menu-bar cat. It works with Claude Code and Codex CLI without installing RunCat, RunCat Neo or a separate tracking script. To see a number alongside the cat, choose **Settings → Menubar title → Tokens / min**.
+
 ### What is Tokcat?
 
 Tokcat is a free, open-source native macOS menu-bar app that visualizes your AI coding token usage as a 2D stacked chart and 3D GitHub-style contribution graph. Written in Swift and SwiftUI, it reads local sessions from Claude Code, Codex CLI, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, and Antigravity, plus opt-in Cursor usage from cursor.com, in one glanceable place. Tokcat makes zero analytics requests, requires no Tokcat account, and reads token history from local session logs except for that Cursor opt-in. The app is MIT-licensed, distributed via Homebrew (`brew install --cask handlecusion/tokcat/tokcat`) and as a universal DMG from GitHub Releases, and runs on Apple Silicon and Intel Macs with macOS 13 or newer.
@@ -270,7 +276,7 @@ Antigravity quota is separate from that local history and is off by default. Tur
 
 ### Does Tokcat send my data anywhere?
 
-Tokcat does not send usage history to Tokcat servers and has no telemetry, analytics, cloud sync, or Tokcat account. It does make network requests for three explicit product functions: Sparkle update checks against `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml`; direct Codex/Claude/Grok/Cursor quota lookups against those vendors when local credentials are available; and, when their Settings switches are on, opt-in Antigravity quota checks (`agy usage`, which contacts Google) and Cursor history backfill plus live aggregated-usage polls. Antigravity token history, like every other client's, is read locally from session logs. The Antigravity quota check is not part of the 30-minute refresh.
+Tokcat does not send usage history to Tokcat servers and has no telemetry, analytics, cloud sync, or Tokcat account. It does make network requests for three explicit product functions: Sparkle update checks against `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml`; direct Codex/Claude/Grok/Cursor quota lookups against those vendors when local credentials are available; and, when their Settings switches are on, opt-in Antigravity quota checks (`agy usage`, which contacts Google) and Cursor history backfill plus live aggregated-usage polls. Tokcat reads Antigravity token history from local databases. The Antigravity quota check is not part of the 30-minute refresh.
 
 ### How is Tokcat different from CLI token-usage tools?
 
@@ -353,6 +359,8 @@ Anyone can file an issue; only the repository owner can apply the labels that st
 ---
 
 ## Acknowledgements
+
+Tokcat adapts the menu-bar animation technique from Takuto Nakamura’s [RunCat Neo](https://github.com/runcat-dev/RunCatNeo) under Apache 2.0. [RunnerLayer.swift](native/LocalPackage/Sources/Model/AppShell/RunnerLayer.swift) documents the changes and how token usage controls the speed.
 
 Tokcat's local usage reader was informed by the open-source [`tokscale`](https://github.com/junhoyeo/tokscale) project. Special thanks to [@junhoyeo](https://github.com/junhoyeo) for documenting and maintaining that ecosystem knowledge.
 

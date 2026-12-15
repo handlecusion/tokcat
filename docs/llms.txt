@@ -1,30 +1,35 @@
 # Tokcat
 
-> Tokcat is an AI token usage monitor for the macOS menu bar: a Claude Code usage tracker, Codex usage tracker, Cursor usage dashboard, and LLM cost tracker for AI coding agent usage across Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, and Aside. It visualizes token usage as a recent 30-day 2D stacked token chart and a full-year 3D GitHub-style contribution graph. A native Swift/SwiftUI app, distributed via Homebrew and GitHub Releases as one universal build for Apple Silicon and Intel Macs, macOS 13+. MIT licensed.
+> Tokcat is a free, open-source AI token usage monitor and LLM cost tracker for the macOS menu bar. Like RunCat for AI tokens, its cat spins faster as Claude Code, Codex CLI and other tools use more tokens per minute. Tokcat runs independently of RunCat and RunCat Neo.
+
+## How the cat works
+
+RunCat shows CPU activity. Tokcat uses the last 60 seconds of token usage to set the cat’s speed. The optional Tokens / min label shows a 10-minute average. Click the cat to see usage by client, daily totals, estimated costs, 2D and 3D charts, and plan limits for supported providers.
+
+- [RunCat, RunCat Neo and Tokcat compared](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/): how to track Claude Code and Codex usage with a menu bar cat
+- [런캣처럼 AI 토큰 사용량을 보여 주는 맥 앱](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#ko): 클로드 코드와 코덱스 사용량 확인 방법
 
 ## Install
 
+Tokcat is a native Swift app for Apple Silicon and Intel Macs running macOS 13 or later. MIT license.
+
 - [Homebrew](https://github.com/handlecusion/tokcat#quick-start): `brew install --cask handlecusion/tokcat/tokcat`
-- [DMG download](https://github.com/handlecusion/tokcat/releases/latest)
-- [Homebrew tap repository](https://github.com/handlecusion/homebrew-tokcat)
+- [Universal DMG](https://github.com/handlecusion/tokcat/releases/latest)
+- [Homebrew tap](https://github.com/handlecusion/homebrew-tokcat)
 
 ## Documentation
 
-- [README (English)](https://github.com/handlecusion/tokcat/blob/main/README.md)
-- [README (Korean)](https://github.com/handlecusion/tokcat/blob/main/README.ko-KR.md)
-- [Landing page](https://handlecusion.github.io/tokcat/)
+- [Tokcat website](https://handlecusion.github.io/tokcat/)
+- [README](https://github.com/handlecusion/tokcat/blob/main/README.md)
+- [한국어 사용 설명서](https://github.com/handlecusion/tokcat/blob/main/README.ko-KR.md)
+- [Detailed reference](https://handlecusion.github.io/tokcat/llms-full.txt)
+- [Swift app](https://github.com/handlecusion/tokcat/tree/main/native/Tokcat)
+- [Collector, model and UI](https://github.com/handlecusion/tokcat/tree/main/native/LocalPackage)
 - [Releases](https://github.com/handlecusion/tokcat/releases)
+- [Sparkle appcast](https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml)
 
-## Architecture
+## Supported AI clients and privacy
 
-- [App shell source](https://github.com/handlecusion/tokcat/tree/main/native/Tokcat): Swift app target, XcodeGen project, Info.plist
-- [Core package source](https://github.com/handlecusion/tokcat/tree/main/native/LocalPackage): SwiftPM package layered UserInterface → Model → DataSource, with log parsers, pricing, tailer, and quota providers in Collector; SceneKit 3D graph
-- [tokscale upstream](https://github.com/junhoyeo/tokscale): reference project for supported local log formats
+Tokcat reads local usage data for Claude Code, OpenAI Codex CLI, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside and Antigravity. Cursor usage is opt-in and fetched from cursor.com.
 
-## Supported AI clients
-
-Claude Code, OpenAI Codex CLI, Cursor IDE, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, and Aside.
-
-## Privacy
-
-No telemetry. No cloud sync. No Tokcat account. Network access is limited to the Sparkle appcast on GitHub Releases (checked on launch and hourly) and direct Codex/Claude/Grok/Cursor quota lookups when local credentials are available. Token-usage history is read locally from session logs.
+No telemetry, cloud sync or Tokcat account. Tokcat checks GitHub Releases for updates and can query providers for plan limits. Antigravity limit checks are off by default and contact Google through the Antigravity CLI when enabled.
