@@ -3,30 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Tokcat - AI Token Usage Monitor for the macOS Menu Bar</title>
-  <meta name="description" content="Tokcat is a free, open-source AI token usage monitor for the macOS menu bar: track Claude Code usage, Codex CLI usage, Cursor IDE usage, Copilot CLI, Gemini CLI, OpenCode, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, and LLM cost tracker data as 2D stacked token bars and a 3D contribution graph." />
+  <title>Tokcat – AI Token Usage Monitor for Mac | Like RunCat for AI Tokens</title>
+  <meta name="description" content="Tokcat is a RunCat-style AI token usage monitor and LLM cost tracker for Mac. See Claude Code usage, Codex usage and optional Cursor usage in your menu bar." />
   <link rel="canonical" href="https://handlecusion.github.io/tokcat/" />
   <meta name="robots" content="index,follow,max-image-preview:large" />
   <meta name="author" content="handlecusion" />
-  <meta name="keywords" content="tokcat, AI token usage monitor, AI token usage, macOS menu bar, macOS menu bar app, Claude Code usage, Claude Code usage tracker, OpenAI Codex usage, Codex usage, Codex usage tracker, Cursor usage, Cursor usage tracker, LLM cost tracker, token cost tracker, AI coding agent usage, AI coding spend, GitHub Copilot, Gemini, OpenCode, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Swift, SwiftUI" />
+  <meta name="keywords" content="tokcat, AI token usage monitor, AI token usage, macOS menu bar, macOS menu bar app, Claude Code usage, Claude Code usage tracker, OpenAI Codex usage, Codex usage, Codex usage tracker, Cursor usage, Cursor usage tracker, LLM cost tracker, token cost tracker, AI coding agent usage, AI coding spend, GitHub Copilot, Gemini, OpenCode, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity, Swift, SwiftUI" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Tokcat" />
-  <meta property="og:title" content="Tokcat - AI Token Usage Monitor for macOS" />
-  <meta property="og:description" content="Track Claude Code usage, Codex usage, Cursor usage, Copilot, Gemini, OpenCode, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, and LLM costs from the macOS menu bar. Free, open-source, no telemetry." />
+  <meta property="og:title" content="Tokcat – Like RunCat for AI tokens" />
+  <meta property="og:description" content="A spinning cat in your macOS menu bar shows how fast Claude Code and Codex use tokens. Click to see usage, estimated costs and plan limits." />
   <meta property="og:url" content="https://handlecusion.github.io/tokcat/" />
   <meta property="og:image" content="https://handlecusion.github.io/tokcat/screenshots/dashboard-3d.png" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Tokcat - AI token usage monitor for macOS" />
-  <meta name="twitter:description" content="Claude Code usage, Codex usage, Cursor usage, and LLM cost tracker data in one macOS menu-bar cat and contribution graph." />
+  <meta name="twitter:title" content="Tokcat – Like RunCat for AI tokens" />
+  <meta name="twitter:description" content="Track AI tokens per minute with a spinning menu bar cat for Claude Code, Codex CLI and more on macOS." />
   <meta name="twitter:image" content="https://handlecusion.github.io/tokcat/screenshots/dashboard-3d.png" />
 
   <link rel="icon" href="favicon.png" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="alternate" type="text/plain" title="llms.txt" href="https://raw.githubusercontent.com/handlecusion/tokcat/main/llms.txt" />
-  <link rel="alternate" hreflang="en" href="https://github.com/handlecusion/tokcat/blob/main/README.md" />
-  <link rel="alternate" hreflang="ko" href="https://github.com/handlecusion/tokcat/blob/main/README.ko-KR.md" />
+  <link rel="alternate" type="text/plain" title="llms.txt" href="llms.txt" />
 
   <script type="application/ld+json">
   {
@@ -36,14 +34,6 @@
         "@type": "SoftwareApplication",
         "@id": "https://github.com/handlecusion/tokcat#software",
         "name": "Tokcat",
-        "alternateName": [
-          "Tokcat menubar app",
-          "AI token usage monitor",
-          "Claude Code usage tracker",
-          "Codex usage tracker",
-          "Cursor usage tracker",
-          "LLM cost tracker"
-        ],
         "applicationCategory": "DeveloperApplication",
         "applicationSubCategory": "Menu bar utility",
         "operatingSystem": "macOS 13+ (universal: Apple Silicon arm64 and Intel x86_64)",
@@ -56,7 +46,7 @@
         "installUrl": "https://github.com/handlecusion/tokcat#quick-start",
         "softwareHelp": "https://github.com/handlecusion/tokcat/blob/main/README.md",
         "license": "https://opensource.org/licenses/MIT",
-        "description": "AI token usage monitor for the macOS menu bar. Tokcat tracks Claude Code usage, Codex CLI usage, Cursor IDE usage, GitHub Copilot CLI, Gemini CLI, OpenCode, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, and LLM cost tracker data as 2D stacked token bars and a 3D GitHub-style contribution graph. A native Swift and SwiftUI app that reads local usage logs on-device.",
+        "description": "Tokcat is a free AI token usage monitor and LLM cost tracker for the macOS menu bar. Its spinning cat reflects how many tokens your AI tools used in the last minute.",
         "featureList": [
           "AI token usage monitor for macOS",
           "Claude Code usage tracker",
@@ -64,12 +54,12 @@
           "Cursor usage tracker",
           "LLM cost tracker for AI coding agent usage",
           "2D stacked token chart and 3D contribution graph",
-          "Overview and per-client tabs (Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside)",
-          "Codex, Claude, Grok Build, and Cursor agent-limit cards",
+          "Overview and per-client tabs (Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity)",
+          "Codex, Claude, Grok Build, Cursor and Antigravity agent-limit cards",
           "Animated menu-bar cat icon reflecting token velocity",
           "macOS NSVisualEffectView vibrancy and light/dark adaptation",
           "Signed in-app Sparkle updater checked on launch and hourly",
-          "Local-only usage history with no telemetry and no Tokcat account",
+          "Local usage history and optional imports from cursor.com",
           "Launch at login via SMAppService"
         ],
         "offers": {
@@ -82,15 +72,16 @@
           "@type": "Person",
           "name": "handlecusion",
           "url": "https://github.com/handlecusion"
-        },
-        "aggregateRating": null
+        }
       },
       {
         "@type": "WebSite",
         "@id": "https://handlecusion.github.io/tokcat/#website",
         "url": "https://handlecusion.github.io/tokcat/",
         "name": "Tokcat",
-        "publisher": { "@id": "https://github.com/handlecusion#person" },
+        "publisher": {
+          "@id": "https://github.com/handlecusion#person"
+        },
         "inLanguage": "en"
       },
       {
@@ -104,10 +95,18 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "What is Tokcat?",
+            "name": "Is there a RunCat for AI tokens?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Tokcat is a free, open-source native macOS menu-bar app that visualizes your AI coding token usage as a 2D stacked chart and 3D GitHub-style contribution graph. Written in Swift and SwiftUI, it reads local sessions from Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, and Aside in one glanceable place. Tokcat has no telemetry and no Tokcat account. It is MIT-licensed and distributed via Homebrew and GitHub Releases as one universal build for Apple Silicon and Intel Macs on macOS 13 or later."
+              "text": "Tokcat is an independent macOS menu bar app. RunCat’s cat runs faster as CPU usage rises. Tokcat’s cat spins faster as your AI tools use more tokens per minute."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I see Claude Code and Codex usage in the menu bar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open Tokcat and run a task in Claude Code or Codex CLI. The cat reacts to the last 60 seconds of token usage. Choose Settings → Menubar title → Tokens / min to see the 10-minute average beside it."
             }
           },
           {
@@ -115,7 +114,7 @@
             "name": "How much does Tokcat cost?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Tokcat is free and open-source under the MIT license. There is no subscription, no paid tier, and no telemetry. Install with brew install --cask handlecusion/tokcat/tokcat."
+              "text": "Tokcat is free and open source under the MIT license. The dashboard estimates the cost of your AI usage using model prices when logs omit costs. Your actual bill depends on your plan."
             }
           },
           {
@@ -123,7 +122,7 @@
             "name": "Which AI coding tools does Tokcat track?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Tokcat tracks Claude Code, OpenAI Codex CLI, Cursor IDE, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, and Aside from local logs. New client formats are added as parsers in Tokcat's Swift Collector module."
+              "text": "Tokcat reads local usage from Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside and Antigravity. Enable Cursor usage in Settings to include data from cursor.com."
             }
           },
           {
@@ -131,15 +130,7 @@
             "name": "Does Tokcat send my data anywhere?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Tokcat does not send usage history to Tokcat servers and has no telemetry, analytics, cloud sync, or Tokcat account. It checks GitHub Releases for updates and can call direct Codex/Claude/Grok OAuth quota endpoints when local credentials are available. Token-usage history is read locally from session logs."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How is Tokcat different from CLI token-usage tools?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Tokcat is a native macOS GUI and background local-log reader: an animated menu-bar cat, a click-to-open frosted-glass dashboard with Overview/client tabs, 2D stacked token bars, an interactive 3D tile graph, agent-limit cards, live session rows, streaks, themes, and a settings panel. It does not require a separate token-usage CLI at runtime."
+              "text": "Tokcat does not upload usage history to Tokcat servers. It checks GitHub for updates and can query providers for plan limits. If enabled, Cursor usage fetches data from cursor.com and Antigravity limit checks contact Google through the Antigravity CLI."
             }
           },
           {
@@ -147,17 +138,9 @@
             "name": "Does Tokcat run on Intel Macs or Windows?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Tokcat ships a single universal binary for Apple Silicon (arm64) and Intel (x86_64) Macs on macOS 13 or later. Windows support lives in the separate handlecusion/tokcat-window port repo; Linux is not supported."
+              "text": "The universal macOS app runs on Apple Silicon and Intel Macs with macOS 13 or later. The Windows port is a separate project called handlecusion/tokcat-window."
             }
           }
-        ]
-      },
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "GitHub", "item": "https://github.com/" },
-          { "@type": "ListItem", "position": 2, "name": "handlecusion", "item": "https://github.com/handlecusion" },
-          { "@type": "ListItem", "position": 3, "name": "Tokcat", "item": "https://github.com/handlecusion/tokcat" }
         ]
       }
     ]
@@ -195,12 +178,16 @@
       </video>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-content">
-        <p class="eyebrow">Local command center for AI spend</p>
+        <p class="eyebrow">Like RunCat for AI tokens</p>
         <h1 id="hero-title">Tokcat</h1>
         <p class="hero-copy">
-          AI token usage monitor and LLM cost tracker for Claude Code usage, Codex usage, Cursor usage,
-          Copilot, Gemini, OpenCode, Amp, Droid, Hermes, Grok Build, Oh My Pi, and Aside. Local logs in, clear spend out.
+          The cat in your Mac menu bar spins faster as Claude Code and Codex use more tokens per minute.
+          Click to see usage, estimated costs and plan limits.
         </p>
+        <div class="cat-demo">
+          <img src="screenshots/menubar-cat2.gif" width="156" alt="Tokcat spinning beside today’s estimated cost in the menu bar" />
+          <a class="compare-link" href="runcat-for-ai-tokens/">Compare Tokcat and RunCat →</a>
+        </div>
         <div class="hero-actions" aria-label="Primary actions">
           <a class="button primary" href="#install">Install with Homebrew</a>
           <a class="button secondary" href="https://github.com/handlecusion/tokcat/releases/latest">Latest release</a>
@@ -212,7 +199,7 @@
           </div>
           <div>
             <dt>Data path</dt>
-            <dd>Local-only logs</dd>
+            <dd>Local logs</dd>
           </div>
           <div>
             <dt>Surface</dt>
@@ -222,7 +209,7 @@
         <div class="signal-rail" aria-label="Tokcat privacy and runtime signals">
           <span><i class="signal green"></i>No telemetry</span>
           <span><i class="signal white"></i>Signed updater</span>
-          <span><i class="signal crimson"></i>Local only</span>
+          <span><i class="signal crimson"></i>No account</span>
         </div>
       </div>
     </section>
@@ -249,8 +236,8 @@
     <section id="usage" class="section" aria-labelledby="usage-title">
       <div class="section-inner">
         <div class="section-heading">
-          <p class="section-kicker">Operational surfaces</p>
-          <h2 id="usage-title">See the menubar workflow before you install.</h2>
+          <p class="section-kicker">Dashboard</p>
+          <h2 id="usage-title">Explore your token history.</h2>
           <p>
             Real Tokcat screenshots show the daily cost view, the 2D stacked chart, 3D contribution graph,
             and the settings panel used to tune the menubar behavior.
@@ -287,18 +274,18 @@
       <div class="section-inner tools-grid">
         <div>
           <p class="section-kicker">Supported sources</p>
-          <h2 id="tools-title">One local dashboard for the AI tools that leave usage trails.</h2>
+          <h2 id="tools-title">Track 13 AI tools in one place.</h2>
           <p class="tools-copy">
-            Each source is normalized into the same contribution timeline, so token-heavy days and
-            high-cost clients stand out without leaving the menu bar.
+            Tokcat reads local logs for 12 tools. To include Cursor, turn on
+            Settings → Cursor usage → Fetch from cursor.com.
           </p>
         </div>
         <ul class="tool-list" aria-label="Supported AI coding tools">
           <li>Claude Code</li>
-          <li>OpenAI Codex</li>
-          <li>Cursor</li>
-          <li>GitHub Copilot</li>
-          <li>Gemini</li>
+          <li>OpenAI Codex CLI</li>
+          <li>Cursor (opt-in)</li>
+          <li>GitHub Copilot CLI</li>
+          <li>Gemini CLI</li>
           <li>OpenCode</li>
           <li>Amp</li>
           <li>Droid</li>
@@ -306,6 +293,7 @@
           <li>Grok Build</li>
           <li>Oh My Pi</li>
           <li>Aside</li>
+          <li>Antigravity</li>
         </ul>
       </div>
     </section>
@@ -327,7 +315,7 @@
           </article>
           <article class="feature-card">
             <h3>Multi-client</h3>
-            <p>Overview and client tabs for Claude Code, Codex CLI, Cursor IDE, Copilot CLI, Gemini CLI, OpenCode, Amp, Droid, Hermes, Grok Build, Oh My Pi, and Aside.</p>
+            <p>Check the Live session card to see which tools are active, then select a client tab to review its history.</p>
           </article>
           <article class="feature-card">
             <h3>Actionable</h3>
@@ -341,11 +329,11 @@
       <div class="section-inner privacy-grid">
         <div>
           <p class="section-kicker">Privacy model</p>
-          <h2 id="privacy-title">No telemetry. No account. No cloud sync.</h2>
+          <h2 id="privacy-title">No telemetry. No Tokcat account. No cloud sync.</h2>
         </div>
         <p>
-          Tokcat's only network traffic is the signed updater manifest from GitHub Releases. Usage data is read
-          from local session logs and rendered in the menubar dashboard on-device.
+          Your usage history stays on your Mac. Tokcat checks GitHub for updates and can contact providers
+          to check plan limits. Cursor usage and Antigravity limit checks are off by default.
         </p>
       </div>
     </section>
@@ -358,24 +346,28 @@
         </div>
         <div class="faq-list">
           <details>
-            <summary>What is Tokcat?</summary>
-            <p>Tokcat is a free, open-source native macOS menu-bar app that visualizes AI coding token usage as 2D stacked token bars and a 3D contribution graph.</p>
+            <summary>Is there a RunCat for AI tokens?</summary>
+            <p>Tokcat is an independent macOS menu bar app. RunCat’s cat runs faster as CPU usage rises. Tokcat’s cat spins faster as your AI tools use more tokens per minute.</p>
+          </details>
+          <details>
+            <summary>How can I see Claude Code and Codex usage in the menu bar?</summary>
+            <p>Open Tokcat and run a task in Claude Code or Codex CLI. The cat reacts to the last 60 seconds of token usage. Choose Settings → Menubar title → Tokens / min to see the 10-minute average beside it.</p>
           </details>
           <details>
             <summary>How much does Tokcat cost?</summary>
-            <p>Tokcat is free and open-source under the MIT license. There is no subscription, paid tier, telemetry, or account.</p>
+            <p>Tokcat is free and open source under the MIT license. The dashboard estimates the cost of your AI usage using model prices when logs omit costs. Your actual bill depends on your plan.</p>
           </details>
           <details>
             <summary>Which AI coding tools does Tokcat track?</summary>
-            <p>Tokcat tracks Claude Code, OpenAI Codex CLI, Cursor IDE, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, and Aside from local logs.</p>
+            <p>Tokcat reads local usage from Claude Code, OpenAI Codex CLI, OpenCode, Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside and Antigravity. Enable Cursor usage in Settings to include data from cursor.com.</p>
           </details>
           <details>
             <summary>Does Tokcat send my data anywhere?</summary>
-            <p>Token usage history stays local. The app checks GitHub Releases for updater metadata, can call direct Codex/Claude/Grok quota endpoints, and does not run analytics.</p>
+            <p>Tokcat does not upload usage history to Tokcat servers. It checks GitHub for updates and can query providers for plan limits. If enabled, Cursor usage fetches data from cursor.com and Antigravity limit checks contact Google through the Antigravity CLI.</p>
           </details>
           <details>
             <summary>Does Tokcat run on Intel Macs or Windows?</summary>
-            <p>Tokcat ships one universal build for Apple Silicon and Intel Macs on macOS 13 or newer. Windows support lives in the separate <code>handlecusion/tokcat-window</code> port repo; Linux is not supported.</p>
+            <p>The universal macOS app runs on Apple Silicon and Intel Macs with macOS 13 or later. The Windows port is a separate project called handlecusion/tokcat-window.</p>
           </details>
         </div>
       </div>
@@ -389,7 +381,7 @@
         <a href="https://github.com/handlecusion/tokcat">GitHub</a>
         <a href="https://github.com/handlecusion/tokcat/blob/main/README.md">README</a>
         <a href="https://github.com/handlecusion/tokcat/blob/main/README.ko-KR.md">Korean README</a>
-        <a href="https://raw.githubusercontent.com/handlecusion/tokcat/main/llms.txt">llms.txt</a>
+        <a href="llms.txt">llms.txt</a>
       </nav>
     </div>
   </footer>

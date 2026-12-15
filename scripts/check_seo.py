@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 import json
-import re
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parents[1]
+SITE = "https://handlecusion.github.io/tokcat/"
+GUIDE = "runcat-for-ai-tokens/"
 
 REQUIRED_KEYWORDS = [
     "AI token usage monitor",
@@ -65,9 +68,22 @@ class HeadParser(HTMLParser):
         self.jsonld: list[str] = []
         self._in_jsonld = False
         self._jsonld_chunks: list[str] = []
+        self.canonical = ""
+        self.links: list[str] = []
+        self.faq: list[str] = []
+        self._in_details = False
+        self._faq_chunks: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_dict = {k: v or "" for k, v in attrs}
+        if tag == "link" and attrs_dict.get("rel") == "canonical":
+            self.canonical = attrs_dict["href"]
+        if tag == "a" and "href" in attrs_dict:
+            self.links.append(attrs_dict["href"])
+        if tag == "details":
+            self._in_details = True
+        if self._in_details and tag in ("summary", "p"):
+            self._faq_chunks = []
         if tag == "title":
             self._in_title = True
         if tag == "meta":
@@ -79,6 +95,10 @@ class HeadParser(HTMLParser):
             self._jsonld_chunks = []
 
     def handle_endtag(self, tag: str) -> None:
+        if self._in_details and tag in ("summary", "p"):
+            self.faq.append(" ".join("".join(self._faq_chunks).split()))
+        if tag == "details":
+            self._in_details = False
         if tag == "title":
             self._in_title = False
         if tag == "script" and self._in_jsonld:
@@ -86,6 +106,8 @@ class HeadParser(HTMLParser):
             self.jsonld.append("".join(self._jsonld_chunks))
 
     def handle_data(self, data: str) -> None:
+        if self._in_details:
+            self._faq_chunks.append(data)
         if self._in_title:
             self.title += data
         if self._in_jsonld:
@@ -135,6 +157,37 @@ def test_root_vite_index_has_basic_share_meta() -> None:
     for phrase in ROOT_INDEX_REQUIRED:
         combined = "\n".join([parser.title, *parser.meta.values()])
         assert_contains(combined, phrase, "index.html head")
+
+
+def test_landing_faq_matches_schema() -> None:
+    page = parse_html("docs/index.html")
+    graph = json.loads(page.jsonld[0])["@graph"]
+    faq = next(node for node in graph if node["@type"] == "FAQPage")
+    expected = []
+    for question in faq["mainEntity"]:
+        expected.extend([question["name"], question["acceptedAnswer"]["text"]])
+    assert page.faq and page.faq == expected, "Visible FAQ differs from JSON-LD"
+
+
+def test_comparison_is_discoverable() -> None:
+    home = parse_html("docs/index.html")
+    guide = parse_html(f"docs/{GUIDE}index.html")
+    assert SITE + GUIDE in {urljoin(SITE, link) for link in home.links}, "Missing guide link"
+    assert_contains(guide.title, "RunCat for AI Tokens", "Guide title")
+    assert json.loads(guide.jsonld[0])["url"] == SITE + GUIDE, "Incorrect guide schema URL"
+    sitemap = ET.parse(ROOT / "docs/sitemap.xml")
+    urls = {loc.text for loc in sitemap.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
+    for page, url in [(home, SITE), (guide, SITE + GUIDE)]:
+        assert page.canonical == page.meta["og:url"] == url, f"URL mismatch for {url}"
+        assert url in urls, f"Sitemap missing {url}"
+    for name in ("README.md", "README.ko-KR.md", "llms.txt", "docs/llms-full.txt"):
+        assert SITE + GUIDE in (ROOT / name).read_text(encoding="utf-8"), f"{name} missing guide"
+
+
+def test_llms_summaries_match() -> None:
+    assert (ROOT / "llms.txt").read_bytes() == (ROOT / "docs/llms.txt").read_bytes(), (
+        "GitHub and Pages llms.txt differ"
+    )
 
 
 if __name__ == "__main__":

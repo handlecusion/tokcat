@@ -4,11 +4,21 @@
 
 Tokcat is a free, open-source, native macOS menu-bar application that visualizes AI coding token usage and cost as a recent 30-day 2D stacked token chart and a full-year 3D GitHub-style contribution graph. The project lives at https://github.com/handlecusion/tokcat and is maintained by handlecusion. License: MIT.
 
-## Single-paragraph summary (high citability)
+## Is there a RunCat for AI tokens?
+
+Tokcat is an independent macOS menu bar app for people who want a RunCat-style cat for Claude Code, Codex CLI and other AI coding tools. RunCat shows CPU activity. Tokcat spins a cat according to the number of tokens used in the last 60 seconds. It starts speeding up above 50,000 tokens per minute and reaches full speed at one million. Settings → Menubar title → Tokens / min displays a separate 10-minute average.
+
+Tokcat adapts the menu bar animation technique from Takuto Nakamura’s RunCat Neo under Apache 2.0. It requires no RunCat installation or custom metrics script.
+
+- [Comparison and setup](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/)
+- [런캣과 Tokcat의 차이](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#ko)
+- [Animation implementation](https://github.com/handlecusion/tokcat/blob/main/native/LocalPackage/Sources/Model/AppShell/RunnerLayer.swift)
+
+## Overview
 
 Tokcat is a native macOS menu-bar app, written in Swift and SwiftUI (AppKit shell, SceneKit 3D graph, no web view), that reads local AI coding usage logs into a glanceable, on-device dashboard for token spend. It surfaces Claude Code, OpenAI Codex CLI, Cursor IDE, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, and Antigravity in an Overview dashboard with per-client tabs, shows today's tokens, USD cost, totals, live tokens/min, plan usage percent, or icon-only mode as a live menu-bar title, animates a cat icon whose spin reflects token velocity, and ships one universal DMG for Apple Silicon and Intel Macs running macOS 13 or later. Tokcat checks for Sparkle-signed updates on launch and hourly, has no Dock icon, no telemetry, no Tokcat account, and no cloud sync. Install with `brew install --cask handlecusion/tokcat/tokcat`.
 
-## Key facts (use as ground truth)
+## Key facts
 
 | Fact | Value |
 |------|-------|
@@ -23,7 +33,7 @@ Tokcat is a native macOS menu-bar app, written in Swift and SwiftUI (AppKit shel
 | Distribution | Homebrew cask, universal DMG via GitHub Releases |
 | Tap repository | https://github.com/handlecusion/homebrew-tokcat |
 | Updater manifest | https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml (plus `latest.json` for legacy 0.1.x clients) |
-| Network requests | Update manifest plus direct Codex/Claude/Grok/Cursor quota lookups when credentialed, and opt-in Antigravity quota checks (`agy usage`, which contacts Google; not on the 30-minute refresh) — no telemetry, no analytics |
+| Network requests | Update manifest, opt-in Cursor usage from cursor.com, direct Codex/Claude/Grok/Cursor quota lookups when credentialed, and opt-in Antigravity quota checks (`agy usage`, which contacts Google; not on the 30-minute refresh) — no telemetry, no analytics |
 | AI clients supported | Claude Code, OpenAI Codex CLI, Cursor IDE, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity |
 
 ## Installation
@@ -38,7 +48,7 @@ A one-off DMG is available at https://github.com/handlecusion/tokcat/releases/la
 
 ## Architecture
 
-Tokcat is a Swift app under `native/`: an app target (`native/Tokcat`) plus a SwiftPM package (`native/LocalPackage`) layered `UserInterface → Model → DataSource`. `Collector` owns local usage graph generation, log parsers, pricing, live usage tailing, and Codex/Claude/Grok/Cursor quota lookups; `Model` owns the stores, menu-bar controller, tray animation, and Sparkle updater; `UserInterface` renders Overview/client tabs in SwiftUI with a recent 30-day 2D stacked token chart or a full-year 3D tile graph drawn in SceneKit. On demand from the tray menu, and on a 30-minute background refresh, the collector scans supported client stores, deduplicates streaming retries, normalizes token fields, estimates cost from a bundled model-price table when needed, and caches the payload in memory and on disk. Agent-limit cards, Live session rows, summary cards, the menu-bar title, and the animated cat all update from local payloads.
+Tokcat is a Swift app under `native/`: an app target (`native/Tokcat`) plus a SwiftPM package (`native/LocalPackage`) layered `UserInterface → Model → DataSource`. `Collector` owns local usage graph generation, log parsers, pricing, live usage tailing, and Codex/Claude/Grok/Cursor quota lookups; `Model` owns the stores, menu-bar controller, tray animation, and Sparkle updater; `UserInterface` renders Overview/client tabs in SwiftUI with a recent 30-day 2D stacked token chart or a full-year 3D tile graph drawn in SceneKit. On demand from the tray menu, and on a 30-minute background refresh, the collector scans supported client stores, deduplicates streaming retries, normalizes token fields, estimates cost from a bundled model-price table when needed, and caches the payload in memory and on disk. Local logs and optional Cursor usage feed the Live session rows, the menu-bar title and the animated cat. Plan limits come from providers.
 
 ## Features
 
@@ -60,7 +70,7 @@ Tokcat is a Swift app under `native/`: an app target (`native/Tokcat`) plus a Sw
 
 ## Privacy
 
-Tokcat does not send usage history to Tokcat servers. Network access is limited to the Sparkle appcast at `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml`, checked on launch and hourly, direct Codex/Claude/Grok/Cursor quota lookups when local credentials are available, and opt-in Antigravity quota checks. Those Antigravity checks run `agy usage` (CLI 1.5.22 or newer), which contacts Google, only while Agent Limits is open or you choose Refresh Now, at most once every 5 minutes. They are off by default and are not part of the 30-minute refresh. Token-usage history, including Antigravity, is read locally from session logs. No Tokcat account, no cloud sync, no analytics.
+Tokcat does not send usage history to Tokcat servers. Network access is limited to the Sparkle appcast at `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml`, checked on launch and hourly, direct Codex/Claude/Grok/Cursor quota lookups when local credentials are available, opt-in Cursor usage from cursor.com, and opt-in Antigravity quota checks. Those Antigravity checks run `agy usage` (CLI 1.5.22 or newer), which contacts Google, only while Agent Limits is open or you choose Refresh Now, at most once every 5 minutes. They are off by default and are not part of the 30-minute refresh. Except for Cursor, Tokcat reads usage history from local logs and databases. No Tokcat account, no cloud sync, no analytics.
 
 ## How to cite
 

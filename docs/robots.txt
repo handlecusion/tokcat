@@ -1,7 +1,11 @@
 User-agent: *
 Allow: /
 
-# AI crawlers — explicit allow
+# On GitHub Pages, only the host-level /robots.txt governs crawling.
+# Keep these rules for deployments that serve docs at the host root.
+User-agent: OAI-SearchBot
+Allow: /
+
 User-agent: GPTBot
 Allow: /
 

@@ -1,7 +1,7 @@
 <h1 align="center">Tokcat</h1>
 
 <p align="center">
-  <strong>당신의 AI 토큰 사용량, macOS 메뉴바에서 살아 움직이게.</strong>
+  <strong>AI 토큰을 위한 런캣, Tokcat</strong>
 </p>
 
 <p align="center">
@@ -20,13 +20,15 @@
 
 <br>
 
-지난 4개월 동안 AI 코딩 도구에 **$2,513.67** 을 썼습니다. 그런데 모르고 있죠 — 볼 수 있는 곳이 없으니까.
-
-**Tokcat**은 AI 코딩 토큰 사용량을 메뉴바에서 바로 볼 수 있게 해주는 네이티브 macOS 앱입니다. **Swift와 SwiftUI**로 작성됐고(3D 그래프는 SceneKit), 웹뷰도 번들 런타임도 없습니다. Dock 아이콘 없이 메뉴바에 상주하면서 텔레메트리·Tokcat 계정·클라우드 동기화 없이 동작합니다. **11종 AI 코딩 클라이언트**(Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi)를 Overview 대시보드와 클라이언트별 탭으로 보여주고, 메뉴바 고양이는 오늘의 토큰, 오늘의 비용, 전체 토큰/비용, live tokens/min, 플랜 사용률(%) 또는 아이콘만 표시할 수 있습니다. 클릭 시 macOS 비브런시(frosted glass) popover가 열려 2D 누적 토큰 차트, 3D 컨트리뷰션 그래프, OAuth agent limit, Live session, 스트릭 요약, 테마 선택, 설정 패널을 제공합니다. Tokcat은 로컬 사용량 로그를 앱 안에서 **30분**마다 다시 읽고, 업데이트는 **Sparkle**로 실행 시 + 1시간마다 확인합니다. 배포는 **Apple Silicon과 Intel Mac을 함께 담은 universal DMG**(macOS 13+)입니다. 설치: `brew install --cask handlecusion/tokcat/tokcat`.
+**Tokcat**은 맥 메뉴바에서 AI 토큰 사용량을 보여 주는 무료 오픈소스 앱입니다. 런캣(RunCat)의 고양이가 CPU 사용량에 따라 달리듯, Tokcat의 고양이는 Claude Code나 Codex가 분당 토큰을 많이 쓸수록 더 빠르게 돕니다. 고양이를 클릭하면 어떤 도구가 토큰을 얼마나 썼는지, 예상 비용은 얼마인지 확인할 수 있습니다.
 
 <p align="center">
   <img src="docs/screenshots/menubar-cat2.gif" alt="메뉴바에서 오늘의 비용 옆에 회전하는 고양이" width="240" />
 </p>
+
+[RunCat·RunCat Neo와 비교하기](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#ko) · [빠른 시작](#빠른-시작)
+
+Tokcat은 **macOS 13 이상**에서 단독으로 실행됩니다. Apple Silicon과 Intel Mac을 모두 지원합니다. Claude Code와 Codex CLI의 사용량은 맥에 저장된 로그에서 읽고, Cursor 사용량은 설정에서 켜면 cursor.com에서 가져옵니다. 총 13개 도구의 사용량을 추적하며 일부 서비스는 남은 한도도 보여 줍니다.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-3d.png" alt="Tokcat 3D 컨트리뷰션 그래프" width="640" />
@@ -62,8 +64,8 @@ brew install --cask handlecusion/tokcat/tokcat
 | **네이티브** | 전부 Swift + SwiftUI. macOS `NSVisualEffectView` 비브런시, 시스템 폰트, 3D 그래프는 SceneKit, 라이트/다크는 시스템 설정을 따름. 웹뷰도 JS 런타임도 없음. |
 | **조용함** | 메뉴바에만 상주 — Dock 아이콘 없음, 잡 알림 없음, 다른 앱 클릭 시 자동 hide. |
 | **정직함** | 사용량 히스토리는 로컬 세션 로그를 기기 안에서 읽어 산출. Cursor는 Settings → Cursor usage 옵트인 시에만 cursor.com에서 가져온다. 텔레메트리·분석·클라우드 동기화·Tokcat 계정 없음. |
-| **다중 클라이언트** | Claude Code, Codex CLI, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi 로그와 옵트인 Cursor usage 지원. |
-| **고양이** | 메뉴바 고양이가 당신의 토큰을 받아먹고 더 많이 소화할수록 빠르게 회전합니다 — 한 마리 생물로 표현된 토큰 처리량. |
+| **다중 클라이언트** | Claude Code, Codex CLI, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity 로그와 옵트인 Cursor usage 지원. |
+| **고양이** | 최근 1분간 사용한 토큰 수에 따라 고양이의 회전 속도가 달라집니다. |
 
 ---
 
@@ -101,11 +103,11 @@ macOS System Settings 스타일의 네이티브 패널 — 메뉴바 타이틀 /
   <img src="docs/screenshots/settings-agents.png" alt="Settings › Agents: 에이전트별 usage / limits 표시" width="400" />
 </p>
 
-### 토큰을 먹고 회전하는 고양이
+### 고양이는 언제 빨라지나요?
 
-마스코트가 아니라 게이지입니다. Tokcat의 메뉴바 고양이는 AI 도구들이 씹어 삼키는 토큰을 그대로 받아먹고, 더 많이 소화할수록 더 빠르게 돕니다. 편집기가 배고플수록 고양이는 시끄러워지고, 가만히 있으면 고양이도 졸음에 빠집니다. Claude Code가 리팩터링을 두들기는 동안엔 빙빙 돌고, 토큰이 흐르지 않으면 멈춥니다. 메뉴바를 한 번 흘낏 보는 것만으로 토큰이 얼마나 빠르게 타고 있는지 알 수 있습니다 — 어떤 창도 열지 않고요.
+평소에는 고양이가 천천히 돕니다. 최근 1분간 사용한 토큰이 5만 개를 넘으면 회전 속도가 빨라지고, 100만 개에 이르면 최고 속도로 돕니다. 메뉴바의 분당 토큰 수는 최근 10분 평균이라서 짧은 시간에 사용량이 늘면 숫자보다 고양이의 움직임에서 먼저 체감할 수 있습니다.
 
-Settings에서 두 가지 스타일 선택 가능: 회전하는 고양이 또는 party parrot.
+Settings → Menubar icon에서 회전하는 고양이와 춤추는 앵무새 중 하나를 선택할 수 있습니다.
 
 <p align="center">
   <img src="docs/screenshots/tray-anim-cat2.gif" alt="회전하는 고양이 트레이 애니메이션" width="128" />
@@ -118,10 +120,10 @@ Settings에서 두 가지 스타일 선택 가능: 회전하는 고양이 또는
 | 기능 | 설명 |
 |------|------|
 | **2D / 3D 사용량 보기** | 최근 30일 누적 토큰 차트 또는 full-year 3D 타일 그래프. orbit 컨트롤, 카메라 상태 저장, active 타일 자동 fit. |
-| **Overview + 클라이언트 탭** | 데이터가 있는 Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi 탭으로 전환. |
-| **Agent limits** | 로컬 credential이 있으면 Codex/Claude/Grok/Cursor의 session, weekly, monthly, credits, model, reset, remaining limit window 표시. Cursor는 청구 주기의 모델 풀별(Cursor Models, Other Models)로 한 줄씩 보여주며, Cursor 자체 Plan & Usage 화면과 동일한 수치입니다. 한도 값은 실행 시, 이후 30분마다, 팝오버를 열었을 때 값이 1분 이상 지났으면, 그리고 Refresh Now를 누를 때 다시 조회합니다. |
+| **Overview + 클라이언트 탭** | 데이터가 있는 Claude Code, Codex CLI, Cursor IDE, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity 탭으로 전환. |
+| **Agent limits** | 로컬 credential이 있으면 Codex/Claude/Grok/Cursor의 session, weekly, monthly, credits, model, reset, remaining limit window 표시. Cursor는 청구 주기의 모델 풀별(Cursor Models, Other Models)로 한 줄씩 보여주며, Cursor 자체 Plan & Usage 화면과 동일한 수치입니다. 이 네 서비스의 한도는 실행 시, 이후 30분마다, 팝오버를 열었을 때 값이 1분 이상 지났으면, 그리고 Refresh Now를 누를 때 다시 조회합니다. Antigravity 한도는 설정에서 켜면 Agent Limits를 열거나 Refresh Now를 누를 때만 조회하며, 조회 간격은 최소 5분입니다. |
 | **라이브 메뉴바 타이틀** | 오늘의 토큰 / 오늘의 비용 / 전체 토큰 / 전체 비용 / tokens per min / 플랜 사용률 / 아이콘만. 라이브 신호는 5초마다 다시 계산됩니다. |
-| **메뉴바 플랜 사용률** | Claude, Codex, Grok, Cursor 중 하나의 "% used" 또는 "% left"를 숫자 하나로 표시. Auto로 두면 cap에 가장 가까운 window를 따라갑니다. |
+| **메뉴바 플랜 사용률** | Claude, Codex, Grok, Cursor, Antigravity 중 하나의 "% used" 또는 "% left"를 숫자 하나로 표시. Auto로 두면 cap에 가장 가까운 window를 따라갑니다. |
 | **트레이 아이콘 애니메이션** | 회전하는 고양이 또는 party parrot 애니메이션 속도가 실시간 토큰 처리량에 따라 변동. |
 | **네이티브 비브런시 + 글래스모피즘** | 투명 SwiftUI 패널 + macOS `sidebar` 머티리얼; 라이트/다크는 시스템 외형을 따름. |
 | **메뉴바 popover 동작** | chromeless 윈도우, 헤더 드래그 영역, 다른 앱 클릭 시 자동 hide. |
@@ -130,7 +132,7 @@ Settings에서 두 가지 스타일 선택 가능: 회전하는 고양이 또는
 | **인앱 자동 업데이트** | Sparkle 2 + EdDSA 서명 appcast. 시작 시 + 1시간마다 silent 체크, 트레이 메뉴의 "Check for Updates…"로 수동 체크. |
 | **로그인 시 자동 실행** | macOS `SMAppService` — Settings에서 활성화하며, 시스템 설정 → 로그인 항목의 실제 상태와 자동으로 맞춰집니다. |
 | **스트릭 & 요약** | 최장/현재 스트릭, 누적 토큰, 누적 비용, 일평균, 최고 사용일. |
-| **텔레메트리 없음** | 사용량 히스토리는 로컬에 머무릅니다. 네트워크 요청은 서명된 업데이트 확인, credential이 있을 때의 Codex/Claude/Grok/Cursor quota 조회, 그리고 옵트인 Cursor usage(히스토리 백필 + 라이브 폴링)로 제한됩니다. |
+| **텔레메트리 없음** | 사용량 히스토리는 로컬에 머무릅니다. 네트워크 요청은 서명된 업데이트 확인, credential이 있을 때의 Codex/Claude/Grok/Cursor quota 조회, 사용자가 켠 Cursor 사용량 및 Antigravity 한도 조회로 제한됩니다. |
 
 ---
 
@@ -158,7 +160,7 @@ Settings에서 두 가지 스타일 선택 가능: 회전하는 고양이 또는
 | 항목 | 효과 |
 |---|---|
 | Menubar title | 메뉴바 아이콘 옆에 표시할 텍스트 종류 (tokens per min, 플랜 사용률 포함) |
-| Plan source | 타이틀을 플랜 사용률로 뒀을 때 표시 — 어느 provider(Auto, Claude, Codex, Grok, Cursor)의 어느 window를 고정할지, % used인지 % left인지 |
+| Plan source | 타이틀을 플랜 사용률로 뒀을 때 표시 — 어느 provider(Auto, Claude, Codex, Grok, Cursor, Antigravity)의 어느 window를 고정할지, % used인지 % left인지 |
 | Cursor usage → Fetch from cursor.com | 기본 꺼짐. 켜면 cursor.com에서 이벤트 단위 히스토리를 채워 넣고 Cursor 탭이 생기며, Live session용 라이브 사용량도 폴링합니다. Cursor IDE와 Cursor CLI가 둘 다 꺼져 있으면 폴링을 멈춥니다. |
 | Launch at login | 로그인 시 Tokcat 자동 시작 (`SMAppService`) |
 | Menubar icon → Animate based on token usage | 회전하는 고양이 / party parrot 애니메이션 (토큰 처리량에 비례한 속도) |
@@ -196,9 +198,13 @@ Cursor는 예외입니다. Settings → Cursor usage → Fetch from cursor.com�
 
 ## 자주 묻는 질문 (FAQ)
 
+### 런캣처럼 AI 토큰 사용량에 따라 움직이는 고양이 앱이 있나요?
+
+Tokcat을 설치하면 Claude Code나 Codex CLI가 최근 1분 동안 사용한 토큰 수에 따라 맥 메뉴바의 고양이가 회전합니다. RunCat이나 RunCat Neo를 따로 설치할 필요가 없습니다. 고양이 옆에 분당 토큰 수도 표시하려면 **Settings → Menubar title → Tokens / min**을 선택하세요.
+
 ### Tokcat이 뭔가요?
 
-Tokcat은 AI 코딩 도구의 토큰 사용량을 2D 누적 차트와 3D GitHub 스타일 컨트리뷰션 그래프로 시각화해주는 무료 오픈소스 macOS 메뉴바 앱입니다. Swift와 SwiftUI로 작성됐고, Claude Code, Codex CLI, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi 세션을 로컬 로그에서 읽고, Cursor는 Settings → Cursor usage가 켜져 있을 때 cursor.com에서 가져와 한 화면에 보여줍니다. 분석 요청을 보내지 않고, Tokcat 계정도 필요 없습니다. MIT 라이선스로 공개되어 있으며, Homebrew(`brew install --cask handlecusion/tokcat/tokcat`) 또는 GitHub Releases의 universal DMG로 배포됩니다. **Apple Silicon 및 Intel Mac, macOS 13 이상** 대상입니다.
+Tokcat은 AI 코딩 도구의 토큰 사용량을 2D 누적 차트와 3D GitHub 스타일 컨트리뷰션 그래프로 시각화해주는 무료 오픈소스 macOS 메뉴바 앱입니다. Swift와 SwiftUI로 작성됐고, Claude Code, Codex CLI, OpenCode, Gemini CLI, Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity 세션을 로컬 로그에서 읽고, Cursor는 Settings → Cursor usage가 켜져 있을 때 cursor.com에서 가져와 한 화면에 보여줍니다. 분석 요청을 보내지 않고, Tokcat 계정도 필요 없습니다. MIT 라이선스로 공개되어 있으며, Homebrew(`brew install --cask handlecusion/tokcat/tokcat`) 또는 GitHub Releases의 universal DMG로 배포됩니다. **Apple Silicon 및 Intel Mac, macOS 13 이상** 대상입니다.
 
 ### 비용이 얼마인가요?
 
@@ -206,11 +212,11 @@ Tokcat은 MIT 라이선스 무료 오픈소스입니다. 구독, 유료 등급, 
 
 ### 어떤 AI 코딩 도구를 추적하나요?
 
-로컬 로그 기준으로 **Claude Code, OpenAI Codex CLI, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi**를 추적하고, **Cursor IDE**는 Settings → Cursor usage가 켜져 있을 때 추적합니다. 새 클라이언트 포맷은 Swift `Collector` 모듈에 파서로 추가됩니다.
+로컬 로그 기준으로 **Claude Code, OpenAI Codex CLI, OpenCode, Google Gemini CLI, GitHub Copilot CLI, Amp, Droid, Hermes, Grok Build, Oh My Pi, Aside, Antigravity**를 추적하고, **Cursor IDE**는 Settings → Cursor usage가 켜져 있을 때 추적합니다. 새 클라이언트 포맷은 Swift `Collector` 모듈에 파서로 추가됩니다.
 
 ### Tokcat은 제 데이터를 어디로 보내나요?
 
-Tokcat 서버로 사용량 히스토리를 보내지 않고, 텔레메트리·분석·클라우드 동기화·Tokcat 계정이 없습니다. 네트워크 요청은 Sparkle 업데이트 확인을 위한 `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml` 조회, 로컬 credential이 있을 때 Codex/Claude/Grok/Cursor quota를 직접 조회하는 요청, 그리고 Settings → Cursor usage가 켜져 있을 때의 Cursor 히스토리 백필과 라이브 집계 폴링으로 제한됩니다. 다른 클라이언트의 토큰 사용 히스토리는 디스크의 세션 로그에서 로컬로 읽습니다.
+Tokcat 서버로 사용량 히스토리를 보내지 않고, 텔레메트리·분석·클라우드 동기화·Tokcat 계정이 없습니다. 네트워크 요청은 Sparkle 업데이트 확인을 위한 `https://github.com/handlecusion/tokcat/releases/latest/download/appcast.xml` 조회, 로컬 credential이 있을 때 Codex/Claude/Grok/Cursor quota를 직접 조회하는 요청, 설정에서 켠 Cursor 사용량 조회와 Antigravity 한도 조회로 제한됩니다. Antigravity 한도 조회는 기본으로 꺼져 있고, 켜면 `agy usage`가 Google에 연결됩니다. 다른 클라이언트의 토큰 사용 히스토리는 디스크의 세션 로그에서 로컬로 읽습니다.
 
 ### CLI 토큰 사용량 도구와 어떻게 다른가요?
 
@@ -293,6 +299,8 @@ git push origin v<VERSION>
 ---
 
 ## 감사의 말
+
+Tokcat은 Takuto Nakamura가 만든 [RunCat Neo](https://github.com/runcat-dev/RunCatNeo)의 메뉴바 애니메이션 기법을 Apache 2.0 라이선스에 따라 가져와 적용했습니다. [RunnerLayer.swift](native/LocalPackage/Sources/Model/AppShell/RunnerLayer.swift)에 변경 사항과 토큰 사용량에 따라 속도를 계산하는 방식을 기록했습니다.
 
 Tokcat의 로컬 사용량 리더는 오픈소스 [`tokscale`](https://github.com/junhoyeo/tokscale) 프로젝트에서 많은 포맷 지식을 참고했습니다. 해당 프로젝트를 만들고 유지보수해 주시는 [@junhoyeo](https://github.com/junhoyeo)님께 감사드립니다.
 

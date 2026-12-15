@@ -30,6 +30,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 88px;
   background: var(--color-deep-space);
 }
 
@@ -136,9 +137,7 @@ h3 {
 
 .hero {
   position: relative;
-  min-height: 680px;
-  height: calc(84svh - 72px);
-  max-height: 800px;
+  min-height: clamp(680px, 84svh - 72px, 800px);
   overflow: hidden;
   isolation: isolate;
   border-bottom: 1px solid var(--line-soft);
@@ -183,7 +182,7 @@ h3 {
 }
 
 .hero-content {
-  width: min(760px, calc(100% - 48px));
+  width: min(600px, 57vw - 96px);
   padding: 88px 0 64px;
   margin-left: max(32px, calc((100vw - var(--max)) / 2));
 }
@@ -213,6 +212,19 @@ h3 {
   color: var(--color-halo-pale);
   font-size: 20px;
   line-height: 1.6;
+}
+
+.cat-demo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 28px;
+  font-size: 15px;
+}
+
+.cat-demo img {
+  border-radius: var(--radius);
 }
 
 .hero-actions {
@@ -629,7 +641,7 @@ details p {
   }
 
   .hero-content {
-    padding-top: 88px;
+    padding-top: 64px;
   }
 
   .install-grid,
@@ -750,8 +762,7 @@ details p {
   .signal-rail span {
     padding: 6px 8px;
     min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
+    letter-spacing: 0;
   }
 
   .section,
@@ -796,4 +807,43 @@ details p {
   .footer-grid {
     flex-direction: column;
   }
+}
+
+/* RunCat comparison and setup guide */
+.guide {
+  max-width: 760px;
+  padding-block: clamp(44px, 7vw, 90px);
+  color: var(--color-subtle-gray);
+  font-size: clamp(16px, 2vw, 18px);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.guide h1,
+.guide h2,
+.guide h3 {
+  color: var(--color-ghost-white);
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+.guide h1 { font-size: clamp(44px, 7vw, 80px); margin-bottom: 24px; }
+.guide h2 { font-size: clamp(30px, 5vw, 44px); }
+.guide h3 { font-size: 24px; margin-top: 32px; }
+.guide section { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 40px; }
+.guide section:lang(ko) { word-break: keep-all; }
+.guide figure { margin: 0; }
+.guide img { height: auto; border-radius: var(--radius); }
+.guide figcaption { color: var(--color-iron-slate); margin-top: 10px; font-size: 15px; }
+.guide table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+.guide th, .guide td { padding: 14px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.guide th:first-child { width: 24%; padding-right: 12px; }
+.guide ol { padding-left: 1.4em; }
+.guide li + li { margin-top: 12px; }
+.guide pre { overflow-x: auto; }
+.guide a,
+.compare-link {
+  color: var(--color-iridescent-glow);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
