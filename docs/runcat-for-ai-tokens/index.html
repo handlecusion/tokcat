@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>RunCat for AI Tokens? Track Claude Code and Codex with Tokcat</title>
-  <meta name="description" content="Compare RunCat, RunCat Neo and Tokcat. See how a spinning macOS menu bar cat tracks AI tokens per minute for Claude Code, Codex CLI and optional Cursor usage." />
+  <title>RunCat token tracking on Mac | Tokcat vs. RunCat Neo</title>
+  <meta name="description" content="Track Claude Code and Codex tokens per minute with Tokcat’s menu bar cat, or add a custom metrics card to RunCat Neo. Compare the two setups on macOS." />
   <link rel="canonical" href="https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="RunCat for AI tokens? Meet Tokcat" />
-  <meta property="og:description" content="See how to track Claude Code and Codex token usage with a spinning cat in your Mac menu bar." />
+  <meta property="og:title" content="RunCat token tracking on Mac | Tokcat vs. RunCat Neo" />
+  <meta property="og:description" content="Compare live token counts in Tokcat with context and rate limits in RunCat Neo for Claude Code and Codex." />
   <meta property="og:url" content="https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/" />
   <meta property="og:image" content="https://handlecusion.github.io/tokcat/screenshots/dashboard-3d.png" />
   <link rel="icon" href="../favicon.png" />
@@ -18,7 +18,7 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "url": "https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/",
-    "name": "RunCat for AI Tokens? Track Claude Code and Codex with Tokcat",
+    "name": "RunCat token tracking on Mac | Tokcat vs. RunCat Neo",
     "inLanguage": ["en", "ko"],
     "isPartOf": { "@id": "https://handlecusion.github.io/tokcat/#website" },
     "about": {
@@ -42,34 +42,36 @@
   </header>
 
   <main class="section-inner guide">
-    <p class="eyebrow">Tokcat for macOS</p>
-    <h1>Is there a RunCat for AI tokens?</h1>
-    <p class="hero-copy">Tokcat is a free, open-source Mac app that puts a spinning cat in your menu bar.
-      As Claude Code and Codex CLI use more tokens per minute, the cat spins faster.
-      Click it to see token counts, estimated costs and plan limits.</p>
+    <p class="eyebrow">Claude Code and Codex CLI</p>
+    <h1>RunCat token tracking on Mac</h1>
+    <p class="hero-copy"><a href="#setup">Tokcat</a> is a free, open-source menu bar app for macOS 13+.
+      Its cat spins faster as Claude Code and Codex use more AI tokens per minute.
+      Click the cat to see daily totals and estimated costs from local session logs.</p>
+    <p>Already using RunCat Neo? You can also <a href="#custom-metrics">set up a Custom Metrics card</a>
+      to see how full your context window is and when your usage limits reset.</p>
     <figure>
       <img src="../screenshots/menubar-cat2.gif" width="260" height="72" alt="Tokcat’s spinning cat beside today’s cost in the Mac menu bar" />
       <figcaption>The cat shows recent activity. The number next to it can show today’s cost, as pictured, or tokens per minute.</figcaption>
     </figure>
 
     <section aria-labelledby="compare">
-      <h2 id="compare">Which menu bar cat fits your workflow?</h2>
+      <h2 id="compare">Is there a RunCat for AI tokens?</h2>
       <table>
         <thead>
           <tr><th scope="col">App</th><th scope="col">What you can see</th></tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row"><a href="https://kyome.io/runcat/?lang=en">RunCat</a></th>
-            <td>A running cat whose pace reflects your Mac’s CPU usage.</td>
+            <th scope="row"><a href="../">Tokcat</a></th>
+            <td>See how fast you’re using tokens. The cat spins faster as usage rises. Click it for a breakdown by tool and a history of daily costs.</td>
           </tr>
           <tr>
             <th scope="row"><a href="https://github.com/runcat-dev/RunCatNeo">RunCat Neo</a></th>
-            <td>System activity and custom dashboard cards. To show Claude Code usage, supply a local JSON file with the metrics you want to track.</td>
+            <td>See context usage and account limits on a dashboard card. The official Claude Code and Codex samples supply the data through local JSON files.</td>
           </tr>
           <tr>
-            <th scope="row"><a href="../">Tokcat</a></th>
-            <td>A spinning cat driven by AI token usage. Tokcat reads Claude Code and Codex CLI logs directly and charts usage by tool. Cursor usage is optional.</td>
+            <th scope="row"><a href="https://kyome.io/runcat/?lang=en">RunCat</a></th>
+            <td>See your Mac’s CPU usage in the pace of a running cat.</td>
           </tr>
         </tbody>
       </table>
@@ -79,28 +81,48 @@
     </section>
 
     <section aria-labelledby="setup">
-      <h2 id="setup">How do I track Claude Code or Codex usage?</h2>
+      <h2 id="setup">Track Claude Code and Codex tokens with Tokcat</h2>
       <p>On macOS 13 or later, download the <a href="https://github.com/handlecusion/tokcat/releases/latest">universal DMG</a> or install Tokcat with Homebrew.</p>
       <pre class="terminal"><code>brew install --cask handlecusion/tokcat/tokcat</code></pre>
       <ol>
         <li>Open Tokcat from Applications. The spinning cat appears in your menu bar.</li>
         <li>Run a task in Claude Code or Codex CLI. Click the cat and open <strong>Live session</strong> to see which tool is using tokens.</li>
-        <li>For a numeric rate, right-click the cat and choose <strong>Settings → Menubar title → Tokens / min</strong>.</li>
+        <li>Right-click the cat and open <strong>Settings → Menubar title</strong>.
+          Choose <strong>Tokens / min</strong> for the current rate or <strong>Today's tokens</strong> for the daily count.</li>
       </ol>
       <h3>Can I include Cursor?</h3>
       <p>Yes. Turn on <strong>Settings → Cursor usage → Fetch from cursor.com</strong>. Tokcat then fetches usage from Cursor and includes it in the live rate.</p>
       <h3>Why does the cat slow down while the number stays high?</h3>
       <p>The cat responds to the last 60 seconds. It spins slowly up to 50,000 tokens per minute and reaches full speed at one million.
         The number averages the last 10 minutes, so it can stay high after a large task ends.</p>
+      <p>For example, suppose Codex uses 100,000 tokens in a minute after nine quiet minutes.
+        The cat speeds up, while the label shows 10,000 tokens per minute.
+        After one quiet minute the cat slows down, but the same 100,000 tokens still count toward the average.</p>
+    </section>
+
+    <section aria-labelledby="custom-metrics">
+      <h2 id="custom-metrics">Add a usage card to RunCat Neo</h2>
+      <p>These optional integrations show how much context and quota you’ve used, when available.
+        Tokcat reads token counts directly and needs neither script.</p>
+      <ul>
+        <li>The <a href="https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/claude-code">Claude Code sample</a>
+          runs with your <code>statusLine</code> command and writes <code>~/.claude/runcat-usage.json</code>.</li>
+        <li>The <a href="https://github.com/runcat-dev/RunCatNeo/tree/main/docs/samples/codex">Codex sample</a>
+          uses a <code>Stop</code> hook to write <code>~/.codex/runcat-usage.json</code> after a turn ends.</li>
+      </ul>
+      <p>Follow the sample for your tool and complete a turn. In RunCat Neo, open
+        <strong>Settings → Metrics → Custom Metrics → Add Custom Metrics Source</strong> and select the generated file.</p>
     </section>
 
     <section lang="ko" id="ko" aria-labelledby="ko-title">
-      <h2 id="ko-title">런캣처럼 AI 토큰 사용량을 보여 주는 맥 앱이 있나요?</h2>
-      <p>런캣(RunCat)은 CPU 사용량에 따라 고양이가 달리고, Tokcat은 AI 토큰 사용 속도에 따라 고양이가 회전합니다.
-        RunCat Neo에서 직접 만든 JSON 파일을 연결해 사용량을 볼 수도 있습니다.
-        Tokcat은 Claude Code와 Codex CLI 로그를 직접 읽기 때문에 별도 스크립트나 런캣 설치가 필요 없습니다.</p>
+      <h2 id="ko-title">런캣처럼 맥 메뉴바에서 AI 토큰 사용량을 보려면?</h2>
+      <p>클로드 코드와 코덱스가 쓰는 토큰 수에 따라 움직이는 고양이를 원한다면 <a href="#setup">Tokcat</a>을 설치하세요.
+        macOS 13 이상에서 두 도구의 로그를 직접 읽어 분당 토큰 수와 하루 사용량을 보여 줍니다.
+        런캣(RunCat)이나 별도 스크립트를 설치할 필요가 없습니다.</p>
+      <p>이미 RunCat Neo를 쓰고 있고 대화의 컨텍스트 사용률이나 한도 초기화 시각이 궁금하다면
+        <a href="#custom-metrics">공식 연동 예제</a>로 대시보드에 카드를 추가할 수 있습니다.</p>
       <h3>클로드 코드와 코덱스의 사용량은 어떻게 확인하나요?</h3>
-      <p><a href="../#install">Tokcat을 설치</a>한 뒤 Claude Code나 Codex CLI에서 작업을 실행하세요.
+      <p>Tokcat을 열고 Claude Code나 Codex CLI에서 작업을 실행하세요.
         메뉴바 고양이를 클릭하면 도구별 토큰 수와 예상 비용을 볼 수 있습니다.
         Cursor 사용량도 보려면 설정에서 <strong>Cursor usage → Fetch from cursor.com</strong>을 켜세요.</p>
       <p>고양이의 회전 속도는 최근 1분간 사용한 토큰 수에 따라 달라집니다.

@@ -26,9 +26,9 @@
   <img src="docs/screenshots/menubar-cat2.gif" alt="메뉴바에서 오늘의 비용 옆에 회전하는 고양이" width="240" />
 </p>
 
-[RunCat·RunCat Neo와 비교하기](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#ko) · [빠른 시작](#빠른-시작)
+[런캣처럼 AI 토큰 사용량 보기 · Tokcat과 RunCat Neo 비교](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#ko) · [빠른 시작](#빠른-시작)
 
-Tokcat은 **macOS 13 이상**에서 단독으로 실행됩니다. Apple Silicon과 Intel Mac을 모두 지원합니다. Claude Code와 Codex CLI의 사용량은 맥에 저장된 로그에서 읽고, Cursor 사용량은 설정에서 켜면 cursor.com에서 가져옵니다. 총 13개 도구의 사용량을 추적하며 일부 서비스는 남은 한도도 보여 줍니다.
+**Tokcat은 macOS 13 이상**에서 실행되며 Apple Silicon과 Intel Mac을 모두 지원합니다. Claude Code와 Codex CLI 로그를 직접 읽으므로 RunCat Neo나 별도 스크립트가 필요 없습니다. Cursor 사용량은 설정에서 켜면 cursor.com에서 가져옵니다. 총 13개 도구를 지원하며 Tokcat 계정은 필요 없습니다.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-3d.png" alt="Tokcat 3D 컨트리뷰션 그래프" width="640" />
@@ -42,7 +42,7 @@ Tokcat은 **macOS 13 이상**에서 단독으로 실행됩니다. Apple Silicon�
 brew install --cask handlecusion/tokcat/tokcat
 ```
 
-이게 전부입니다. `/Applications`에서 **Tokcat**을 실행하면 메뉴바에 고양이가 나타나고 (Dock에는 표시되지 않음) 아이콘 클릭으로 대시보드가 열립니다. 별도의 토큰 사용량 CLI는 필요하지 않습니다.
+응용 프로그램 폴더에서 **Tokcat**을 실행하세요. 메뉴바 고양이를 클릭하면 대시보드가 열립니다. 고양이를 우클릭하고 **Settings → Menubar title**에서 **Tokens / min**을 고르면 분당 토큰 수가, **Today's tokens**를 고르면 오늘 사용한 토큰 수가 표시됩니다.
 
 인앱 업데이터(Sparkle 2)는 실행 시 1회 + 1시간마다 새 릴리스를 확인합니다. 내려받은 `.app.tar.gz`는 앱에 내장된 EdDSA 공개키로 검증한 뒤 설치됩니다.
 
@@ -200,7 +200,7 @@ Cursor는 예외입니다. Settings → Cursor usage → Fetch from cursor.com�
 
 ### 런캣처럼 AI 토큰 사용량에 따라 움직이는 고양이 앱이 있나요?
 
-Tokcat을 설치하면 Claude Code나 Codex CLI가 최근 1분 동안 사용한 토큰 수에 따라 맥 메뉴바의 고양이가 회전합니다. RunCat이나 RunCat Neo를 따로 설치할 필요가 없습니다. 고양이 옆에 분당 토큰 수도 표시하려면 **Settings → Menubar title → Tokens / min**을 선택하세요.
+Tokcat을 설치하면 클로드 코드와 코덱스가 최근 1분 동안 사용한 토큰 수에 따라 맥 메뉴바의 고양이가 회전합니다. 이미 RunCat Neo를 쓰고 있고 컨텍스트 사용률이나 한도 초기화 시각을 카드로 보고 싶다면 [RunCat Neo 공식 예제 연결 방법](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#custom-metrics)을 참고하세요.
 
 ### Tokcat이 뭔가요?
 

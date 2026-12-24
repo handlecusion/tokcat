@@ -6,7 +6,7 @@
 
 RunCat shows CPU activity. Tokcat uses the last 60 seconds of token usage to set the cat’s speed. The optional Tokens / min label shows a 10-minute average. Click the cat to see usage by client, daily totals, estimated costs, 2D and 3D charts, and plan limits for supported providers.
 
-- [RunCat, RunCat Neo and Tokcat compared](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/): how to track Claude Code and Codex usage with a menu bar cat
+- [RunCat token tracking on Mac · Tokcat vs. RunCat Neo](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/): compare tokens per minute and daily totals in Tokcat with context and rate limits in RunCat Neo Custom Metrics
 - [런캣처럼 AI 토큰 사용량을 보여 주는 맥 앱](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#ko): 클로드 코드와 코덱스 사용량 확인 방법
 
 ## Install
