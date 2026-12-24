@@ -64,6 +64,8 @@ class HeadParser(HTMLParser):
         super().__init__()
         self.title = ""
         self._in_title = False
+        self.heading = ""
+        self._in_heading = False
         self.meta: dict[str, str] = {}
         self.jsonld: list[str] = []
         self._in_jsonld = False
@@ -86,6 +88,8 @@ class HeadParser(HTMLParser):
             self._faq_chunks = []
         if tag == "title":
             self._in_title = True
+        if tag == "h1":
+            self._in_heading = True
         if tag == "meta":
             key = attrs_dict.get("name") or attrs_dict.get("property")
             if key:
@@ -101,6 +105,8 @@ class HeadParser(HTMLParser):
             self._in_details = False
         if tag == "title":
             self._in_title = False
+        if tag == "h1":
+            self._in_heading = False
         if tag == "script" and self._in_jsonld:
             self._in_jsonld = False
             self.jsonld.append("".join(self._jsonld_chunks))
@@ -110,6 +116,8 @@ class HeadParser(HTMLParser):
             self._faq_chunks.append(data)
         if self._in_title:
             self.title += data
+        if self._in_heading:
+            self.heading += data
         if self._in_jsonld:
             self._jsonld_chunks.append(data)
 
@@ -173,8 +181,12 @@ def test_comparison_is_discoverable() -> None:
     home = parse_html("docs/index.html")
     guide = parse_html(f"docs/{GUIDE}index.html")
     assert SITE + GUIDE in {urljoin(SITE, link) for link in home.links}, "Missing guide link"
-    assert_contains(guide.title, "RunCat for AI Tokens", "Guide title")
-    assert json.loads(guide.jsonld[0])["url"] == SITE + GUIDE, "Incorrect guide schema URL"
+    schema = json.loads(guide.jsonld[0])
+    assert schema["url"] == SITE + GUIDE, "Incorrect guide schema URL"
+    assert schema["name"] == guide.title == guide.meta["og:title"], "Guide title mismatch"
+    assert_contains(guide.title, "RunCat token", "Guide title")
+    assert_contains(guide.heading, "RunCat token", "Guide heading")
+    assert_contains(guide.title, "Tokcat", "Guide title")
     sitemap = ET.parse(ROOT / "docs/sitemap.xml")
     urls = {loc.text for loc in sitemap.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
     for page, url in [(home, SITE), (guide, SITE + GUIDE)]:

@@ -20,15 +20,15 @@
 
 <br>
 
-**Tokcat** is a free, open-source **AI token usage monitor for the macOS menu bar**. RunCat’s cat runs faster as CPU usage rises. Tokcat’s cat spins faster as Claude Code, Codex CLI and other AI tools use more tokens per minute. Click the cat to see which tool is busy, how many tokens it used and what that usage may cost.
+**Tokcat** is a free, open-source **AI token usage monitor for the macOS menu bar**. RunCat’s cat runs faster as CPU usage rises. Tokcat’s cat spins faster as Claude Code, Codex CLI and other AI tools use more tokens per minute. Click it to see token counts and estimated costs by tool.
 
 <p align="center">
   <img src="docs/screenshots/menubar-cat2.gif" alt="Cat spinning next to today's cost in the menu bar" width="240" />
 </p>
 
-[Compare Tokcat with RunCat and RunCat Neo](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/) · [Quick start](#quick-start)
+[RunCat token tracking on Mac · Tokcat vs. RunCat Neo](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/) · [Quick start](#quick-start)
 
-Tokcat runs independently on **macOS 13+** (Apple Silicon and Intel). It reads local usage logs from Claude Code, Codex CLI and other tools. You can also turn on Cursor usage in Settings to fetch it from cursor.com. The native Swift app tracks 13 clients, with per-client charts, estimated costs and plan limits for supported providers. No Tokcat account or telemetry.
+**Tokcat requires macOS 13 or later** on Apple Silicon or Intel. It reads Claude Code and Codex logs directly, so you can keep your existing status line and hooks. You don’t need RunCat Neo or a custom metrics script. For Cursor, enable **Cursor usage** in Settings to fetch usage from cursor.com. Tokcat supports 13 tools with no telemetry or Tokcat account.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-3d.png" alt="Tokcat 3D contribution graph" width="640" />
@@ -42,7 +42,9 @@ Tokcat runs independently on **macOS 13+** (Apple Silicon and Intel). It reads l
 brew install --cask handlecusion/tokcat/tokcat
 ```
 
-That's it. The fully-qualified `user/tap/cask` form auto-taps `handlecusion/homebrew-tokcat`. Open **Tokcat** from `/Applications` — the cat shows up in the menu bar, the Dock stays clean, and clicking the icon opens the dashboard.
+The fully-qualified `user/tap/cask` form auto-taps `handlecusion/homebrew-tokcat`. Open **Tokcat** from `/Applications` — the cat shows up in the menu bar, the Dock stays clean, and clicking the icon opens the dashboard.
+
+To see a live rate, right-click the cat and choose **Settings → Menubar title → Tokens / min**. Choose **Today's tokens** to see the daily count instead.
 
 The in-app updater (Sparkle 2) checks for new releases on launch and hourly after that; the downloaded `.app.tar.gz` is verified against the EdDSA public key embedded in the app before install.
 
@@ -256,7 +258,7 @@ Tokcat 0.2.0 and later require macOS 13 (Ventura). On macOS 11 or 12, stay on `v
 
 ### Is there a RunCat for AI tokens?
 
-Tokcat is an independent macOS app that turns the last minute of AI token usage into a spinning menu-bar cat. It works with Claude Code and Codex CLI without installing RunCat, RunCat Neo or a separate tracking script. To see a number alongside the cat, choose **Settings → Menubar title → Tokens / min**.
+Use **Tokcat** to track tokens per minute, daily totals and estimated costs for Claude Code and Codex CLI. The spinning cat reflects the last minute of usage. If you already use RunCat Neo and want a card showing context usage or account limits, its [Custom Metrics samples](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#custom-metrics) cover both tools.
 
 ### What is Tokcat?
 

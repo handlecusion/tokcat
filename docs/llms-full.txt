@@ -8,9 +8,9 @@ Tokcat is a free, open-source, native macOS menu-bar application that visualizes
 
 Tokcat is an independent macOS menu bar app for people who want a RunCat-style cat for Claude Code, Codex CLI and other AI coding tools. RunCat shows CPU activity. Tokcat spins a cat according to the number of tokens used in the last 60 seconds. It starts speeding up above 50,000 tokens per minute and reaches full speed at one million. Settings → Menubar title → Tokens / min displays a separate 10-minute average.
 
-Tokcat adapts the menu bar animation technique from Takuto Nakamura’s RunCat Neo under Apache 2.0. It requires no RunCat installation or custom metrics script.
+Tokcat adapts the menu bar animation technique from Takuto Nakamura’s RunCat Neo under Apache 2.0. It reads Claude Code and Codex CLI logs directly on macOS 13 or later. The cat works without RunCat Neo, a Claude Code statusLine command or a Codex Stop hook. RunCat Neo’s official Custom Metrics samples use those scripts to display context usage and account limits on cards.
 
-- [Comparison and setup](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/)
+- [RunCat token tracking on Mac · Tokcat vs. RunCat Neo](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/)
 - [런캣과 Tokcat의 차이](https://handlecusion.github.io/tokcat/runcat-for-ai-tokens/#ko)
 - [Animation implementation](https://github.com/handlecusion/tokcat/blob/main/native/LocalPackage/Sources/Model/AppShell/RunnerLayer.swift)
 
